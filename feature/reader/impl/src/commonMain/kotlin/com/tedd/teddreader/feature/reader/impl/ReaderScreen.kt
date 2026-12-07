@@ -29,11 +29,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.DrawerValue
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -581,26 +576,6 @@ private fun ReaderContent(
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     val motion = teddReaderMotion()
 
-    val tocDrawerState = rememberDrawerState(DrawerValue.Closed)
-    var tocDrawerSeenOpen by remember(uiState.documentUri) { mutableStateOf(false) }
-    LaunchedEffect(uiState.activeSheet) {
-        if (uiState.activeSheet == ReaderOptionSheet.TableOfContents) {
-            tocDrawerState.open()
-        } else {
-            tocDrawerSeenOpen = false
-            if (tocDrawerState.isOpen) tocDrawerState.close()
-        }
-    }
-    LaunchedEffect(tocDrawerState.currentValue, uiState.activeSheet) {
-        if (uiState.activeSheet == ReaderOptionSheet.TableOfContents) {
-            if (tocDrawerState.currentValue == DrawerValue.Open) {
-                tocDrawerSeenOpen = true
-            } else if (tocDrawerSeenOpen && tocDrawerState.currentValue == DrawerValue.Closed) {
-                tocDrawerSeenOpen = false
-                onDismissSheet()
-            }
-        }
-    }
     // 로드된 퍼블리셔 패밀리는 일시적인 live/draw 활자 선택이 아니라 파일 집합에 묶어 둔다. 그러면 활자
     // 오버라이드가 퍼블리셔 활자 설정으로 다시 전환되더라도, 실제 패밀리가 준비되기 전에 대체 활자 측정
     // 결과가 새어 나가는 일이 없다.
@@ -632,21 +607,17 @@ private fun ReaderContent(
         else (uiState.embeddedFontFiles.keys - sharedEmbeddedFontFamilies.keys).toImmutableSet()
     }
 
-    ModalNavigationDrawer(
-        drawerState = tocDrawerState,
-        gesturesEnabled = uiState.activeSheet == ReaderOptionSheet.TableOfContents,
-        drawerContent = {
-            if (uiState.activeSheet == ReaderOptionSheet.TableOfContents) {
-                ModalDrawerSheet {
-                    TableOfContentsDrawerContent(
-                        uiState = uiState,
-                        onLocationClick = { location ->
-                            onMoveToLocation(location)
-                            onDismissSheet()
-                        },
-                    )
-                }
-            }
+    ReaderTocContainer(
+        open = uiState.activeSheet == ReaderOptionSheet.TableOfContents,
+        onDismiss = onDismissSheet,
+        tocContent = {
+            TableOfContentsDrawerContent(
+                uiState = uiState,
+                onLocationClick = { location ->
+                    onMoveToLocation(location)
+                    onDismissSheet()
+                },
+            )
         },
     ) {
         Box(
@@ -1455,7 +1426,7 @@ private fun ReaderActiveSheet(
 
 /**
  * 사이드 드로어의 콘텐츠로 렌더링되는 목차로, `uiState.activeSheet == ReaderOptionSheet.TableOfContents`인
- * 동안 [ReaderContent]가 `ModalNavigationDrawer`를 통해 보여준다. 표제를 보여주고, 보여줄 것이 없으면 빈
+ * 동안 [ReaderContent]가 [ReaderTocContainer]를 통해 보여준다. 표제를 보여주고, 보여줄 것이 없으면 빈
  * 목록 대신 설명 메시지를 보여준다. 항목 키는 위치 객체가 아니라 `asStorageString()` 문자열을 쓴다.
  * Android의 lazy 목록 키는 `Bundle`에 저장 가능한 타입이어야 해서, `EpubOffset` 같은 위치 객체를 그대로
  * 키로 넘기면 드로어를 여는 순간 `IllegalArgumentException`으로 앱이 종료된다.
@@ -1496,9 +1467,8 @@ private fun TableOfContentsDrawerContent(
             }
         } else {
             itemsIndexed(uiState.outlineItems, key = { _, item -> item.location.asStorageString() }) { index, item ->
-                NavigationDrawerItem(
-                    label = { TeddText(text = item.displayTitle()) },
-                    selected = false,
+                ReaderTocEntry(
+                    title = item.displayTitle(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
