@@ -113,15 +113,14 @@ fun ReaderSettingsSheet(
         TeddOptionGroup(
             title = stringResource(Res.string.app_language),
             description = stringResource(Res.string.app_language_description),
-            isSelectableGroup = true,
         ) {
-            AppLanguage.entries.forEach { language ->
-                TeddRadioRow(
-                    title = language.displayName(),
-                    selected = uiState.appLanguage == language,
-                    onClick = { onAppLanguageChange(language) },
-                )
-            }
+            val languages = AppLanguage.entries
+            TeddSegmentedControl(
+                labels = languages.map { it.displayName() },
+                selectedIndex = languages.indexOf(uiState.appLanguage).coerceAtLeast(0),
+                onSelect = { onAppLanguageChange(languages[it]) },
+                modifier = Modifier.padding(horizontal = teddReaderSpacing().screenPadding),
+            )
         }
 
         TeddOptionGroup(
