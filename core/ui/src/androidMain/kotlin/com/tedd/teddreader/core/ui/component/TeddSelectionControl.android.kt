@@ -15,9 +15,10 @@ import com.tedd.teddreader.core.designsystem.teddReaderColors
  *
  * @param checked 스위치가 켜져 있는지 여부.
  * @param enabled 스위치가 활성 상태로 그려지는지 여부.
+ * @param onCheckedChange 행이 입력을 소유하므로 쓰이지 않는다.
  */
 @Composable
-internal actual fun TeddSwitchControl(checked: Boolean, enabled: Boolean) {
+internal actual fun TeddSwitchControl(checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val colors = teddReaderColors()
     Switch(
         checked = checked,
