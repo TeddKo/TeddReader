@@ -880,7 +880,7 @@ private fun ReaderContent(
                                             tint = if (uiState.isFavorite) {
                                                 uiState.style.readerColors().bookmark
                                             } else {
-                                                uiState.style.readerColors().controlsContent
+                                                Color.Unspecified
                                             },
                                         )
                                     }

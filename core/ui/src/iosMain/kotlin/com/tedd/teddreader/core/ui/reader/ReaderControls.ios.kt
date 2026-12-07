@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tedd.teddreader.core.common.model.ReaderStyle
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
 import io.tedd.cmp.hig.components.foundation.HigGlassShape
+import io.tedd.cmp.hig.components.foundation.HigTheme
 import io.tedd.cmp.hig.components.foundation.higGlass
 import io.tedd.cmp.hig.components.navigation.HigNavBarGroup
 import io.tedd.cmp.hig.components.navigation.HigNavigationBar
@@ -28,7 +31,8 @@ private val BottomBarCornerRadius = 28.dp
 
 /**
  * iOS 구현체: 리더 팔레트로 칠하지 않는 HIG 내비게이션 바. 챕터 라벨과 끝 정렬 제목은 HIG 바가 지원하지
- * 않아 쓰지 않으며, [style]과 [contentPadding]도 HIG 가 정하므로 사용하지 않는다.
+ * 않아 쓰지 않으며, [style]과 [contentPadding]도 HIG 가 정하므로 사용하지 않는다. 글래스 위 아이콘과 글자는
+ * HIG 라벨 색을 따른다.
  */
 @Composable
 actual fun ReaderTopControls(
@@ -42,19 +46,21 @@ actual fun ReaderTopControls(
     actions: @Composable RowScope.() -> Unit,
     titleAtEnd: Boolean,
 ) {
-    HigNavigationBar(
-        title = title,
-        modifier = modifier,
-        displayMode = TitleDisplayMode.Inline,
-        leading = navigationIcon?.let { icon -> { HigNavBarGroup { icon() } } },
-        trailing = { HigNavBarGroup { actions() } },
-        windowInsets = windowInsets,
-    )
+    CompositionLocalProvider(LocalTeddContentColor provides HigTheme.colors.label) {
+        HigNavigationBar(
+            title = title,
+            modifier = modifier,
+            displayMode = TitleDisplayMode.Inline,
+            leading = navigationIcon?.let { icon -> { HigNavBarGroup { icon() } } },
+            trailing = { HigNavBarGroup { actions() } },
+            windowInsets = windowInsets,
+        )
+    }
 }
 
 /**
  * iOS 구현체: 진행률과 액션 행을 HIG 글래스 면 하나에 담은 하단 바. 리더 팔레트로 칠하지 않으며
- * [style]은 사용하지 않는다.
+ * [style]은 사용하지 않는다. 글래스 위 아이콘과 글자는 HIG 라벨 색을 따른다.
  */
 @Composable
 actual fun ReaderBottomControls(
@@ -71,29 +77,31 @@ actual fun ReaderBottomControls(
         vertical = spacing.xxSmall,
     )
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(windowInsets)
-            .padding(horizontal = spacing.medium)
-            .higGlass(HigGlassShape.Rounded(BottomBarCornerRadius))
-            .padding(resolvedContentPadding),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(spacing.xxSmall),
+    CompositionLocalProvider(LocalTeddContentColor provides HigTheme.colors.label) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(windowInsets)
+                .padding(horizontal = spacing.medium)
+                .higGlass(HigGlassShape.Rounded(BottomBarCornerRadius))
+                .padding(resolvedContentPadding),
         ) {
-            if (progress != null) {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                    progress.invoke(this)
-                }
-            }
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xxSmall, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(spacing.xxSmall),
             ) {
-                actions()
+                if (progress != null) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                        progress.invoke(this)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xxSmall, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    actions()
+                }
             }
         }
     }
