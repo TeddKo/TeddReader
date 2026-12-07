@@ -12,3 +12,12 @@ import androidx.compose.runtime.Composable
  */
 @Composable
 internal expect fun readerSystemBarsInsets(): WindowInsets
+
+/**
+ * 리더 화면 전체가 좌우로 비켜야 하는 safe area 인셋. 배경은 창 끝까지 그리고 페이지·컨트롤만 이 안쪽에
+ * 둔다.
+ *
+ * @return 이 플랫폼이 리더에 적용하는 좌우 인셋.
+ */
+@Composable
+internal expect fun readerHorizontalSafeInsets(): WindowInsets

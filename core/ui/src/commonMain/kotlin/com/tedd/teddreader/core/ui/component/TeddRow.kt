@@ -7,12 +7,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -194,7 +191,7 @@ fun TeddTopBar(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     navigationIcon: (@Composable RowScope.() -> Unit)? = null,
-    windowInsets: WindowInsets = WindowInsets.statusBars.only(WindowInsetsSides.Top),
+    windowInsets: WindowInsets = teddTopBarWindowInsets(),
     contentPadding: PaddingValues? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -242,3 +239,7 @@ fun TeddTopBar(
         }
     }
 }
+
+/** [TeddTopBar]의 기본 창 인셋. 플랫폼별로 상단 바가 비켜야 할 시스템 영역을 정한다. */
+@Composable
+internal expect fun teddTopBarWindowInsets(): WindowInsets

@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
@@ -626,12 +627,16 @@ private fun ReaderContent(
                 .fillMaxSize()
                 .background(uiState.style.readerColors().background),
         ) {
+            val horizontalSafeInsets = readerHorizontalSafeInsets()
             BoxWithConstraints(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(horizontalSafeInsets),
             ) {
             val density = LocalDensity.current
             val systemBarsInsets = readerSystemBarsInsets()
-            val displayFold = rememberDisplayFold()
+            val leftSafeInsetDp = horizontalSafeInsets.getLeft(density, LocalLayoutDirection.current) / density.density
+            val displayFold = rememberDisplayFold()?.insetFromLeft(leftSafeInsetDp)
             val paneCount = readerPaneCount(maxWidth.value, maxHeight.value, displayFold)
             val spreadLeftWeight = readerSpreadLeftWeight(maxWidth.value, displayFold)
             val spreadGutter = readerSpreadGutterDp(displayFold, ReaderPaneGutterDp).dp

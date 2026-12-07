@@ -15,3 +15,7 @@ import androidx.compose.runtime.Composable
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal actual fun readerSystemBarsInsets(): WindowInsets = WindowInsets.systemBarsIgnoringVisibility
+
+/** Android 구현체: 좌우 인셋 없음. 기존 가장자리 배치를 유지한다. */
+@Composable
+internal actual fun readerHorizontalSafeInsets(): WindowInsets = WindowInsets(0, 0, 0, 0)
