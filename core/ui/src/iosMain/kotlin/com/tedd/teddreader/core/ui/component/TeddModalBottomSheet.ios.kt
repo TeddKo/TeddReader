@@ -5,8 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import com.tedd.teddreader.core.designsystem.teddReaderColors
-import com.tedd.teddreader.core.ui.LocalTeddContentColor
+import com.tedd.teddreader.core.ui.LocalTeddOnGlass
 import io.tedd.cmp.hig.components.presentation.HigSheet
 import io.tedd.cmp.hig.components.presentation.SheetDetent
 import io.tedd.cmp.hig.components.presentation.rememberHigSheetState
@@ -14,8 +13,8 @@ import io.tedd.cmp.hig.components.presentation.rememberHigSheetState
 /**
  * iOS 구현체: 중간과 큰 두 detent 로 정착하는 HIG 시트 위에 [TeddSheetContent]를 올린다. Android 가
  * 부분 펼침 없이 본문 전체를 보여 주므로 큰 detent 에서 시작해 하단 버튼이 잘리지 않게 하고, 사용자는
- * 중간 detent 로 내릴 수 있다. 그래버는 HIG 시트가 그린다. 오버레이 계층은 HIG 라벨 색을 기본 콘텐츠 색으로
- * 발행하므로 시트 본문에 앱 표면 위 글자색을 다시 발행한다.
+ * 중간 detent 로 내릴 수 있다. 그래버는 HIG 시트가 그린다. 시트 본문은 배경을 칠하지 않고
+ * HIG 라벨 색을 그대로 쓰도록 글래스 위 콘텐츠로 표시한다.
  *
  * @param title 시트 헤더 텍스트.
  * @param onDismissRequest 아래로 끌어 닫기, 스크림 탭, 뒤로 가기로 시트가 닫힐 때 호출된다.
@@ -38,14 +37,12 @@ actual fun TeddModalBottomSheet(
         detents = listOf(SheetDetent.Medium, SheetDetent.Large),
     )
 
-    val contentColor = teddReaderColors().onSurface
-
     HigSheet(
         state = state,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
     ) {
-        CompositionLocalProvider(LocalTeddContentColor provides contentColor) {
+        CompositionLocalProvider(LocalTeddOnGlass provides true) {
             TeddSheetContent(
                 title = title,
                 description = description,

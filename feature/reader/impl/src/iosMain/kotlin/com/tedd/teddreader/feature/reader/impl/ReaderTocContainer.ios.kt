@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
+import com.tedd.teddreader.core.ui.LocalTeddOnGlass
 import com.tedd.teddreader.core.ui.component.TeddText
 import com.tedd.teddreader.core.ui.extension.teddClickable
 import com.tedd.teddreader.core.ui.system.DisplayFold
@@ -31,6 +33,8 @@ import io.tedd.cmp.hig.components.adaptive.HigSizeClass
 import io.tedd.cmp.hig.components.adaptive.higSizeClass
 import io.tedd.cmp.hig.components.foundation.HigBackHandler
 import io.tedd.cmp.hig.components.foundation.HigDivider
+import io.tedd.cmp.hig.components.foundation.HigGlassShape
+import io.tedd.cmp.hig.components.foundation.higGlass
 import io.tedd.cmp.hig.components.navigation.SplitMetrics
 import io.tedd.cmp.hig.components.presentation.HigSheet
 import io.tedd.cmp.hig.components.presentation.SheetDetent
@@ -76,12 +80,14 @@ internal actual fun ReaderTocContainer(
                     modifier = Modifier
                         .width(readerTocSidebarWidthDp(containerWidthDp, fold).dp)
                         .fillMaxHeight()
-                        .background(teddReaderColors().surface)
+                        .higGlass(HigGlassShape.Rounded(0.dp))
                         .windowInsetsPadding(
                             WindowInsets.systemBars.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
                         ),
                 ) {
-                    tocContent()
+                    CompositionLocalProvider(LocalTeddOnGlass provides true) {
+                        tocContent()
+                    }
                 }
                 HigDivider(vertical = true)
             }
@@ -93,7 +99,9 @@ internal actual fun ReaderTocContainer(
             )
             HigSheet(state = sheetState, onDismissRequest = onDismiss) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    tocContent()
+                    CompositionLocalProvider(LocalTeddOnGlass provides true) {
+                        tocContent()
+                    }
                 }
             }
         }

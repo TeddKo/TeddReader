@@ -19,10 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
-import com.tedd.teddreader.core.ui.LocalTeddContentColor
+import com.tedd.teddreader.core.ui.LocalTeddOnGlass
 import com.tedd.teddreader.core.ui.extension.teddClickable
 import io.tedd.cmp.hig.components.foundation.higAnchor
 import io.tedd.cmp.hig.components.foundation.rememberHigAnchor
@@ -42,8 +41,8 @@ private const val DisabledItemAlpha = 0.38f
  * iOS 구현체: 컴포저블 행을 그대로 담을 수 있도록 HIG 팝오버를 메뉴 패널로 사용한다. 호출부가 메뉴를 여는
  * 컨트롤과 같은 `Box` 안에 이 메뉴를 두므로, 그 `Box` 전체를 덮되 크기에는 기여하지 않는 노드
  * ([BoxScope.matchParentSize])를 앵커로 삼아 팝오버가 여는 컨트롤을 가리지 않고 그 아래에 놓이게 한다.
- * 오버레이 계층은 HIG 라벨 색을 기본 콘텐츠 색으로 발행하므로 메뉴 본문에 앱 표면 위 글자색을 다시
- * 발행한다. 컴팩트 폭에서도 시트로 바뀌지 않고 팝오버로 유지한다.
+ * 메뉴 본문은 배경을 칠하지 않고 HIG 라벨 색을 그대로 쓰도록 글래스 위
+ * 콘텐츠로 표시한다. 컴팩트 폭에서도 시트로 바뀌지 않고 팝오버로 유지한다.
  *
  * @param expanded 메뉴가 표시 중인지 여부.
  * @param onDismissRequest 바깥 탭이나 뒤로 가기로 메뉴가 닫힐 때 호출된다.
@@ -59,8 +58,6 @@ actual fun BoxScope.TeddDropdownMenu(
 ) {
     val anchor = rememberHigAnchor()
 
-    val contentColor = teddReaderColors().onSurface
-
     Spacer(modifier = Modifier.matchParentSize().higAnchor(anchor))
     HigPopover(
         visible = expanded,
@@ -69,7 +66,7 @@ actual fun BoxScope.TeddDropdownMenu(
         modifier = modifier,
         compactAdaptation = PopoverCompactAdaptation.Popover,
     ) {
-        CompositionLocalProvider(LocalTeddContentColor provides contentColor) {
+        CompositionLocalProvider(LocalTeddOnGlass provides true) {
             Column(
                 modifier = Modifier
                     .width(IntrinsicSize.Max)

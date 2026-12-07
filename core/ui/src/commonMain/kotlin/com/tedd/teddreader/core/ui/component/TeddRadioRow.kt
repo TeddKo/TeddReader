@@ -18,6 +18,8 @@ import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
 import com.tedd.teddreader.core.ui.LocalTeddContentColor
+import com.tedd.teddreader.core.ui.teddOnSurfaceColor
+import com.tedd.teddreader.core.ui.teddSurfaceFill
 import com.tedd.teddreader.core.ui.extension.teddSelectable
 
 /**
@@ -55,12 +57,12 @@ fun TeddRadioRow(
     )
     val typography = teddReaderTypography()
     val colors = teddReaderColors()
-    CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
+    CompositionLocalProvider(LocalTeddContentColor provides teddOnSurfaceColor()) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = spacing.rowHeight)
-                .background(colors.surface)
+                .background(teddSurfaceFill(colors.surface))
                 .teddSelectable(
                     selected = selected,
                     onClick = onClick,

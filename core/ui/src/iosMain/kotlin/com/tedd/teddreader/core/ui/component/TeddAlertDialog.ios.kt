@@ -9,9 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.ui.LocalTeddContentColor
+import com.tedd.teddreader.core.ui.LocalTeddOnGlass
+import io.tedd.cmp.hig.components.foundation.HigTheme
 import io.tedd.cmp.hig.components.presentation.HigAlert
 
 /**
@@ -24,8 +25,8 @@ import io.tedd.cmp.hig.components.presentation.HigAlert
  *
  * HIG 알림의 제목은 비울 수 없는 문자열이라 [title]이 null 이면 빈 제목이 들어가 헤더 여백과 창 제목
  * 접근성 속성이 비어 남고, 액션 DSL 을 비워 둔 탓에 버튼 영역 여백도 남는다. 두 잔여 여백은 라이브러리
- * 쪽 변경 없이는 제거할 수 없는 한계다. 오버레이 계층은 HIG 라벨 색을 기본 콘텐츠 색으로 발행하므로
- * 슬롯 루트에서 앱 표면 위 글자색을 다시 발행한다.
+ * 쪽 변경 없이는 제거할 수 없는 한계다. 슬롯 본문은 글래스 위 콘텐츠로 표시해 배경을 칠하지 않고 HIG 라벨 색을
+ * 그대로 쓰며, 보조 본문만 HIG 보조 라벨 색을 쓴다.
  *
  * @param onDismissRequest 사용자가 결정을 내리지 않고 뒤로 가기 제스처로 닫을 때 호출된다.
  * @param confirmButton 다이얼로그가 물었던 작업을 실제로 수행하는 액션.
@@ -45,7 +46,6 @@ actual fun TeddAlertDialog(
     text: (@Composable () -> Unit)?,
 ) {
     val spacing = teddReaderSpacing()
-    val colors = teddReaderColors()
 
     HigAlert(
         visible = true,
@@ -53,13 +53,13 @@ actual fun TeddAlertDialog(
         title = title.orEmpty(),
         modifier = modifier,
         textField = {
-            CompositionLocalProvider(LocalTeddContentColor provides colors.onSurface) {
+            CompositionLocalProvider(LocalTeddOnGlass provides true) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(spacing.medium),
                 ) {
                     if (text != null) {
-                        CompositionLocalProvider(LocalTeddContentColor provides colors.onSurfaceVariant) {
+                        CompositionLocalProvider(LocalTeddContentColor provides HigTheme.colors.secondaryLabel) {
                             text()
                         }
                     }
