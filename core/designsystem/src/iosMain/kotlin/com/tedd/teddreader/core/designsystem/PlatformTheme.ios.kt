@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import io.tedd.cmp.hig.components.foundation.HigTheme
 import io.tedd.cmp.hig.components.foundation.LocalHigContentColor
+import io.tedd.cmp.hig.tokens.color.DynamicColor
 
 /**
  * iOS 에서 [content]를 HIG 테마 루트로 감싸 HIG 컴포넌트가 시스템 팔레트와 글래스 환경을 읽게 합니다.
@@ -16,6 +17,9 @@ import io.tedd.cmp.hig.components.foundation.LocalHigContentColor
  * 읽는 이 색상이 HIG 의 시스템 라벨 색이 아니라 앱 팔레트의 글자색을 따라야 하며, 각 컨테이너는 자신의
  * 콘텐츠 색상으로 계속 재정의합니다.
  *
+ * HIG 강조색은 앱 브랜드 기본색으로 지정합니다. 라디오·체크박스·분할 컨트롤 등 강조색을 읽는 HIG
+ * 컴포넌트가 시스템 파란색이 아니라 Android 와 같은 브랜드 색으로 선택 상태를 그립니다.
+ *
  * @param darkTheme 앱 크롬이 다크 모드인지 여부입니다.
  * @param content HIG 테마 아래에서 컴포지션할 콘텐츠입니다.
  */
@@ -23,7 +27,9 @@ import io.tedd.cmp.hig.components.foundation.LocalHigContentColor
 internal actual fun PlatformTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
     val appColors = if (darkTheme) DarkTeddReaderColors else LightTeddReaderColors
 
-    HigTheme(darkTheme = darkTheme, blockMultiTouch = false) {
+    val accent = DynamicColor(light = LightTeddReaderColors.primary, dark = DarkTeddReaderColors.primary)
+
+    HigTheme(darkTheme = darkTheme, accent = accent, blockMultiTouch = false) {
         CompositionLocalProvider(LocalHigContentColor provides appColors.onBackground, content = content)
     }
 }
