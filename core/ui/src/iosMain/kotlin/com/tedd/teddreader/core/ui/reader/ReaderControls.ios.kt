@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.tedd.teddreader.core.common.model.ReaderStyle
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import io.tedd.cmp.hig.components.foundation.HigGlassShape
@@ -21,6 +22,9 @@ import io.tedd.cmp.hig.components.foundation.higGlass
 import io.tedd.cmp.hig.components.navigation.HigNavBarGroup
 import io.tedd.cmp.hig.components.navigation.HigNavigationBar
 import io.tedd.cmp.hig.components.navigation.TitleDisplayMode
+
+/** 하단 바 글래스 면의 모서리 반경으로, 두 줄 높이에서도 캡슐처럼 부풀지 않게 한다. */
+private val BottomBarCornerRadius = 28.dp
 
 /**
  * iOS 구현체: 리더 팔레트로 칠하지 않는 HIG 내비게이션 바. 챕터 라벨과 끝 정렬 제목은 HIG 바가 지원하지
@@ -49,7 +53,7 @@ actual fun ReaderTopControls(
 }
 
 /**
- * iOS 구현체: 진행률과 액션 행을 HIG 글래스 캡슐 하나에 담은 하단 바. 리더 팔레트로 칠하지 않으며
+ * iOS 구현체: 진행률과 액션 행을 HIG 글래스 면 하나에 담은 하단 바. 리더 팔레트로 칠하지 않으며
  * [style]은 사용하지 않는다.
  */
 @Composable
@@ -72,7 +76,7 @@ actual fun ReaderBottomControls(
             .fillMaxWidth()
             .windowInsetsPadding(windowInsets)
             .padding(horizontal = spacing.medium)
-            .higGlass(HigGlassShape.Capsule)
+            .higGlass(HigGlassShape.Rounded(BottomBarCornerRadius))
             .padding(resolvedContentPadding),
     ) {
         Column(
