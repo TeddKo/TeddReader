@@ -1,22 +1,13 @@
 package com.tedd.teddreader.feature.reader.impl.component
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.tedd.teddreader.core.designsystem.TeddReaderTheme
-import com.tedd.teddreader.core.designsystem.teddReaderColors
-import com.tedd.teddreader.core.designsystem.teddReaderSpacing
-import com.tedd.teddreader.core.designsystem.teddReaderTypography
 import com.tedd.teddreader.core.ui.component.TeddBarAction
 import com.tedd.teddreader.core.ui.component.TeddBarActionButton
-import com.tedd.teddreader.core.ui.component.TeddDivider
 import com.tedd.teddreader.core.ui.component.TeddDropdownMenu
-import com.tedd.teddreader.core.ui.component.TeddDropdownMenuItem
-import com.tedd.teddreader.core.ui.component.TeddText
 import com.tedd.teddreader.core.ui.generated.resources.*
 import com.tedd.teddreader.feature.reader.impl.ReaderMenuAction
 import org.jetbrains.compose.resources.stringResource
@@ -48,102 +39,79 @@ fun ReaderActionMenu(
             onClick = { onExpandedChange(true) },
             contentDescription = stringResource(Res.string.reader_actions),
         )
+        val navigation = readerMenuSection(
+            stringResource(Res.string.navigation),
+            listOf(
+                ReaderMenuAction.TableOfContents,
+                ReaderMenuAction.GoToPage,
+                ReaderMenuAction.SavedPlaces,
+                ReaderMenuAction.Search,
+                ReaderMenuAction.DocumentInfo,
+            ),
+            isCurrentPageSaved,
+        )
+        val appearance = readerMenuSection(
+            stringResource(Res.string.appearance),
+            listOf(
+                ReaderMenuAction.ViewOptions,
+                ReaderMenuAction.FontOptions,
+                ReaderMenuAction.ThemeOptions,
+                ReaderMenuAction.BrightnessOptions,
+                ReaderMenuAction.ControlOptions,
+            ),
+            isCurrentPageSaved,
+        )
+        val readingTools = readerMenuSection(
+            stringResource(Res.string.reading_tools),
+            listOf(
+                ReaderMenuAction.ToggleSavedPlace,
+                ReaderMenuAction.PageTurnOptions,
+                ReaderMenuAction.AutoScrollOptions,
+            ),
+            isCurrentPageSaved,
+        )
         TeddDropdownMenu(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
         ) {
-            ReaderMenuSection(
-                title = stringResource(Res.string.navigation),
-                actions = listOf(
-                    ReaderMenuAction.TableOfContents,
-                    ReaderMenuAction.GoToPage,
-                    ReaderMenuAction.SavedPlaces,
-                    ReaderMenuAction.Search,
-                    ReaderMenuAction.DocumentInfo,
-                ),
-                isCurrentPageSaved = isCurrentPageSaved,
-                onActionSelected = onActionSelected,
-                onDismiss = { onExpandedChange(false) },
-            )
-            TeddDivider()
-            ReaderMenuSection(
-                title = stringResource(Res.string.appearance),
-                actions = listOf(
-                    ReaderMenuAction.ViewOptions,
-                    ReaderMenuAction.FontOptions,
-                    ReaderMenuAction.ThemeOptions,
-                    ReaderMenuAction.BrightnessOptions,
-                    ReaderMenuAction.ControlOptions,
-                ),
-                onActionSelected = onActionSelected,
-                onDismiss = { onExpandedChange(false) },
-            )
-            TeddDivider()
-            ReaderMenuSection(
-                title = stringResource(Res.string.reading_tools),
-                actions = listOf(
-                    ReaderMenuAction.ToggleSavedPlace,
-                    ReaderMenuAction.PageTurnOptions,
-                    ReaderMenuAction.AutoScrollOptions,
-                ),
-                isCurrentPageSaved = isCurrentPageSaved,
-                onActionSelected = onActionSelected,
-                onDismiss = { onExpandedChange(false) },
-            )
+            listOf(navigation, appearance, readingTools).forEach { menuSection ->
+                section(menuSection.title) {
+                    menuSection.entries.forEach { (action, label) ->
+                        item(text = label) {
+                            onExpandedChange(false)
+                            onActionSelected(action)
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 /**
- * [ReaderActionMenu] 드롭다운 안의, 제목이 달린 메뉴 항목 그룹 하나: 섹션 헤더 뒤로 [actions]의
- * [ReaderMenuAction]마다 한 행씩 이어지며, 각 행은 [label]을 통해 라벨이 붙는다.
+ * [ReaderActionMenu] 메뉴의 제목이 달린 항목 그룹 하나를 위한 미리 해석된 값: 비컴포저블 메뉴 선언 안에서
+ * 쓸 수 있도록 지역화된 제목과 각 액션의 라벨을 컴포지션에서 미리 풀어 둔 것.
+ *
+ * @property title 섹션의 헤더 텍스트.
+ * @property entries 표시 순서대로 나열한 액션과 라벨 쌍.
+ */
+private class ReaderMenuSectionEntries(val title: String, val entries: List<Pair<ReaderMenuAction, String>>)
+
+/**
+ * [actions]의 라벨을 [label]로 풀어 [ReaderMenuSectionEntries] 로 묶는다.
  *
  * @param title 섹션의 헤더 텍스트.
  * @param actions 표시 순서대로 나열할 액션들.
- * @param isCurrentPageSaved 문구가 이 값에 좌우되는 액션을 위해 [label]로 전달된다; 그렇지 않은
- *   액션에는 쓰이지 않는다.
- * @param onActionSelected 사용자가 탭한 액션과 함께 호출된다.
- * @param onDismiss 부모 드롭다운을 닫기 위해 [onActionSelected]와 함께 호출된다.
- * @param modifier 이 섹션의 column에 적용된다.
- * @param headerPadding 섹션 헤더 텍스트 주위의 padding; null이면 테마의 medium/small/xxSmall
- *   간격으로 해석된다.
+ * @param isCurrentPageSaved 문구가 이 값에 좌우되는 액션을 위해 [label]로 전달된다.
+ * @return 라벨이 풀린 섹션 값.
  */
 @Composable
-private fun ReaderMenuSection(
+private fun readerMenuSection(
     title: String,
     actions: List<ReaderMenuAction>,
-    isCurrentPageSaved: Boolean = false,
-    onActionSelected: (ReaderMenuAction) -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    headerPadding: PaddingValues? = null,
-) {
-    val spacing = teddReaderSpacing()
-    val resolvedHeaderPadding = headerPadding ?: PaddingValues(
-        start = spacing.medium,
-        top = spacing.small,
-        end = spacing.medium,
-        bottom = spacing.xxSmall,
-    )
-
-    Column(modifier = modifier) {
-        TeddText(
-            text = title,
-            modifier = Modifier.padding(resolvedHeaderPadding),
-            style = teddReaderTypography().labelSmall,
-            color = teddReaderColors().onSurfaceVariant,
-        )
-        actions.forEach { action ->
-            TeddDropdownMenuItem(
-                text = action.label(isCurrentPageSaved),
-                onClick = {
-                    onDismiss()
-                    onActionSelected(action)
-                },
-            )
-        }
-    }
-}
+    isCurrentPageSaved: Boolean,
+): ReaderMenuSectionEntries =
+    ReaderMenuSectionEntries(title, actions.map { it to it.label(isCurrentPageSaved) })
 
 /**
  * 리더 액션 메뉴에서 이 액션에 대해 표시할 라벨.

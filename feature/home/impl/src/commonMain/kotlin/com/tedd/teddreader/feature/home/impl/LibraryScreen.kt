@@ -43,7 +43,6 @@ import com.tedd.teddreader.core.ui.component.TeddButton
 import com.tedd.teddreader.core.ui.component.TeddButtonEmphasis
 import com.tedd.teddreader.core.ui.component.TeddChip
 import com.tedd.teddreader.core.ui.component.TeddDropdownMenu
-import com.tedd.teddreader.core.ui.component.TeddDropdownMenuItem
 import com.tedd.teddreader.core.ui.component.TeddEmptyState
 import com.tedd.teddreader.core.ui.component.TeddListItem
 import com.tedd.teddreader.core.ui.component.TeddScaffold
@@ -554,6 +553,8 @@ private fun LibrarySelectionTopBar(
             TeddBackButton(onClick = onBack, contentDescription = stringResource(Res.string.back))
         },
         actions = {
+            val createFolderLabel = stringResource(Res.string.create_folder)
+            val moveToFolderLabel = stringResource(Res.string.move_to_folder)
             Box {
                 TeddBarActionButton(
                     action = TeddBarAction.More,
@@ -564,15 +565,10 @@ private fun LibrarySelectionTopBar(
                     expanded = menuExpanded,
                     onDismissRequest = { onMenuExpandedChange(false) },
                 ) {
-                    TeddDropdownMenuItem(
-                        text = stringResource(Res.string.create_folder),
-                        onClick = onCreateFolder,
-                    )
-                    TeddDropdownMenuItem(
-                        text = stringResource(Res.string.move_to_folder),
-                        onClick = onMoveToFolder,
-                        enabled = hasFolders,
-                    )
+                    section {
+                        item(text = createFolderLabel, onClick = onCreateFolder)
+                        item(text = moveToFolderLabel, enabled = hasFolders, onClick = onMoveToFolder)
+                    }
                 }
             }
         },

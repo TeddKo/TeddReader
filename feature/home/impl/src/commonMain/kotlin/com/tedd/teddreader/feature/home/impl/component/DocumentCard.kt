@@ -39,7 +39,6 @@ import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
 import com.tedd.teddreader.core.ui.component.TeddChip
 import com.tedd.teddreader.core.ui.component.TeddDropdownMenu
-import com.tedd.teddreader.core.ui.component.TeddDropdownMenuItem
 import com.tedd.teddreader.core.ui.component.TeddIcon
 import com.tedd.teddreader.core.ui.component.TeddIconButton
 import com.tedd.teddreader.core.ui.component.TeddText
@@ -196,32 +195,33 @@ fun DocumentCard(
                 )
             }
 
+            val bookmarkLabel = if (document.isBookmarked) {
+                stringResource(Res.string.remove_from_favorites)
+            } else {
+                stringResource(Res.string.add_to_favorites)
+            }
+            val deleteLabel = stringResource(Res.string.delete_from_library)
             TeddDropdownMenu(
                 expanded = actionsExpanded,
                 onDismissRequest = onDismissActions,
             ) {
-                TeddDropdownMenuItem(
-                    text = if (document.isBookmarked) {
-                        stringResource(Res.string.remove_from_favorites)
-                    } else {
-                        stringResource(Res.string.add_to_favorites)
-                    },
-                    onClick = onBookmarkClick,
-                    leadingIcon = {
-                        TeddIcon(
-                            imageVector = if (document.isBookmarked) {
-                                TeddIcons.BookmarkFilled
-                            } else {
-                                TeddIcons.BookmarkOutline
-                            },
-                            contentDescription = null,
-                        )
-                    },
-                )
-                TeddDropdownMenuItem(
-                    text = stringResource(Res.string.delete_from_library),
-                    onClick = onDeleteClick,
-                )
+                section {
+                    item(
+                        text = bookmarkLabel,
+                        leadingIcon = {
+                            TeddIcon(
+                                imageVector = if (document.isBookmarked) {
+                                    TeddIcons.BookmarkFilled
+                                } else {
+                                    TeddIcons.BookmarkOutline
+                                },
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = onBookmarkClick,
+                    )
+                    item(text = deleteLabel, onClick = onDeleteClick)
+                }
             }
         }
 
