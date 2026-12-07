@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,6 +24,7 @@ import com.tedd.teddreader.core.designsystem.teddReaderTypography
  * @param modifier 인디케이터 루트 [Column]에 적용되는 modifier.
  * @param message 스피너 아래 흐린 색상으로 표시되는 캡션. null이면 생략된다.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TeddLoadingIndicator(
     modifier: Modifier = Modifier,
