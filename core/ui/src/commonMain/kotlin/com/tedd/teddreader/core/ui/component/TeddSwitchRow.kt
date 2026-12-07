@@ -22,10 +22,10 @@ import com.tedd.teddreader.core.ui.extension.teddToggleable
 
 /**
  * 제목/설명과 후행 스위치 그림([TeddSwitchControl])을 짝짓는 설정 행으로, 스위치 thumb만이 아니라 행
- * 전체가 탭 타깃이다 — 행 자체가 `role = Role.Switch`로 [teddToggleable]을 가지고, 스위치 그림은
- * 입력 없이 상태만 렌더링하여 그 자체의 더 작은 탭 타깃은 등록하지 않는다. 이 분리가 없으면 작은 스위치
- * 컨트롤 자체가 아닌 곳을 탭해도 아무 일도 일어나지 않게 되어, 이 앱의 설정 화면이 다른 모든 곳에서
- * 의존하는 행 크기의 터치 타깃이 깨진다([TeddRadioRow], [TeddCheckboxRow] 참고). 스위치 그림은
+ * 전체가 탭 타깃이다 — 행 자체가 `role = Role.Switch`로 [teddToggleable]을 가지고, 접근성 시맨틱은
+ * 행만 소유한다. Android 의 스위치 그림은 입력 없이 상태만 렌더링한다. iOS 의 HIG 토글은 썸 드래그
+ * 전환을 위해 자체 제스처를 가지며, 스위치를 탭하거나 드래그하면 토글이 이벤트를 소비해 한 번만
+ * 전환되고 그 밖의 행 영역 탭은 행이 전환한다([TeddRadioRow], [TeddCheckboxRow] 참고). 스위치 그림은
  * Android 에서 앱 토큰으로 색을 고정한 Material 스위치이고 iOS 에서 HIG 토글이다.
  *
  * @param title [teddReaderTypography]의 `settingTitle` 스타일로 표시되는 행의 주요 텍스트.
@@ -83,7 +83,7 @@ fun TeddSwitchRow(
                     )
                 }
             }
-            TeddSwitchControl(checked = checked, enabled = enabled)
+            TeddSwitchControl(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
         }
     }
 }
