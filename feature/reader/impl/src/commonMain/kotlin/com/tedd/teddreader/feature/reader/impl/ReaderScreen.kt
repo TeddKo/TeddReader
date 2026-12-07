@@ -92,6 +92,7 @@ import com.tedd.teddreader.core.ui.icon.TeddIcons
 import com.tedd.teddreader.core.ui.component.TeddModalBottomSheet
 import com.tedd.teddreader.core.ui.component.TeddOptionGroup
 import com.tedd.teddreader.core.ui.component.TeddRadioRow
+import com.tedd.teddreader.core.ui.component.TeddSegmentedControl
 import com.tedd.teddreader.core.ui.component.TeddSliderRow
 import com.tedd.teddreader.core.ui.component.TeddSwitchRow
 import com.tedd.teddreader.core.ui.component.TeddText
@@ -1873,15 +1874,13 @@ private fun ThemeOptionsSheet(
             description = stringResource(Res.string.theme_preview_description),
             previewText = stringResource(Res.string.theme_preview_text),
         )
-        TeddOptionGroup(title = null, isSelectableGroup = true) {
-            readerThemeModeOptions(uiState.documentFormat).forEach { mode ->
-                TeddRadioRow(
-                    title = mode.themeLabel(),
-                    selected = uiState.style.themeMode == mode,
-                    onClick = { onThemeModeChange(mode) },
-                )
-            }
-        }
+        val themeModes = readerThemeModeOptions(uiState.documentFormat)
+        TeddSegmentedControl(
+            labels = themeModes.map { it.themeLabel() },
+            selectedIndex = themeModes.indexOf(uiState.style.themeMode).coerceAtLeast(0),
+            onSelect = { onThemeModeChange(themeModes[it]) },
+            modifier = Modifier.padding(horizontal = spacing.medium, vertical = spacing.medium),
+        )
     }
 }
 

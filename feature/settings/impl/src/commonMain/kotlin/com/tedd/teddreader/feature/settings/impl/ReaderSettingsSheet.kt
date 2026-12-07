@@ -26,6 +26,7 @@ import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.ui.component.TeddLoadingIndicator
 import com.tedd.teddreader.core.ui.component.TeddOptionGroup
 import com.tedd.teddreader.core.ui.component.TeddRadioRow
+import com.tedd.teddreader.core.ui.component.TeddSegmentedControl
 import com.tedd.teddreader.core.ui.component.TeddSliderRow
 import com.tedd.teddreader.core.ui.component.TeddSwitchRow
 import com.tedd.teddreader.core.ui.reader.ReaderOptionPreview
@@ -210,21 +211,21 @@ fun ReaderSettingsSheet(
         TeddOptionGroup(
             title = stringResource(Res.string.theme),
             description = stringResource(Res.string.theme_description),
-            isSelectableGroup = true,
         ) {
-            listOf(
+            val themeModes = listOf(
                 ReaderThemeMode.PUBLISHER,
                 ReaderThemeMode.LIGHT,
                 ReaderThemeMode.DARK,
                 ReaderThemeMode.SEPIA,
-            ).forEach { mode ->
-                TeddRadioRow(
-                    title = mode.displayName(),
-                    selected = uiState.style.themeMode == mode ||
-                        (mode == ReaderThemeMode.PUBLISHER && uiState.style.themeMode == ReaderThemeMode.SYSTEM),
-                    onClick = { onStyleChange(uiState.style.withThemeMode(mode)) },
-                )
-            }
+            )
+            val currentThemeMode = uiState.style.themeMode.takeUnless { it == ReaderThemeMode.SYSTEM }
+                ?: ReaderThemeMode.PUBLISHER
+            TeddSegmentedControl(
+                labels = themeModes.map { it.displayName() },
+                selectedIndex = themeModes.indexOf(currentThemeMode).coerceAtLeast(0),
+                onSelect = { onStyleChange(uiState.style.withThemeMode(themeModes[it])) },
+                modifier = Modifier.padding(horizontal = teddReaderSpacing().screenPadding),
+            )
         }
 
         TeddOptionGroup(
@@ -354,7 +355,7 @@ private fun AppLanguage.displayName(): String = when (this) {
 }
 
 /**
- * 읽기 모양새 그룹의 테마 라디오 행에서 이 테마 모드에 표시할 라벨이다. 해당 그룹은
+ * 읽기 모양새 그룹의 테마 분할 컨트롤 세그먼트에서 이 테마 모드에 표시할 라벨이다. 해당 그룹은
  * [ReaderThemeMode.CUSTOM]을 선택지로 제공하지 않지만 여기에는 그 라벨도 정의한다. 따라서
  * 호출 측의 대체 처리 없이 이 함수가 열거형의 모든 값에 대한 결과를 제공한다.
  *
