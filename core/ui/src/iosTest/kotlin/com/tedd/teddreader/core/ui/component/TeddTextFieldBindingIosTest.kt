@@ -54,4 +54,30 @@ class TeddTextFieldBindingIosTest {
         )
         assertEquals(listOf("ab"), reported)
     }
+
+    /** 호출부가 편집을 걸러 같은 값을 돌려줘도 입력창에서 거부된 글자가 사라지고 값이 유지된다. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun rejectedEditIsRolledBackWhenCallerReturnsSameValue() = runComposeUiTest {
+        var value by mutableStateOf("12")
+
+        setContent {
+            TeddReaderTheme {
+                TeddTextField(
+                    value = value,
+                    onValueChange = { value = it.filter(Char::isDigit).take(6) },
+                    label = "Page",
+                )
+            }
+        }
+
+        onNodeWithContentDescription("Page").performTextInput("a")
+        waitForIdle()
+
+        assertEquals("12", value)
+        assertEquals(
+            "12",
+            onNodeWithContentDescription("Page").fetchSemanticsNode().config[SemanticsProperties.EditableText].text,
+        )
+    }
 }

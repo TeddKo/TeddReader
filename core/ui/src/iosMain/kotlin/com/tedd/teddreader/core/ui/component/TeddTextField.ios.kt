@@ -15,19 +15,19 @@ import io.tedd.cmp.hig.components.input.HigTextField
 import io.tedd.cmp.hig.components.input.HigTextFieldStyle
 
 /**
- * iOS 구현체: [minLines]가 2 이상이면 테두리 있는 HIG 텍스트 에디터, 아니면 테두리 있는 HIG 텍스트
- * 필드. 입력은 [rememberBoundTextFieldState]로 호출부의 값과 동기화한다. HIG 입력에는 떠오르는 라벨이
- * 없으므로 [label]을 비어 있는 동안의 안내 문구로 쓰되 [placeholder]보다 우선하고, 접근성 설명으로도
- * 노출한다.
+ * iOS 구현체: [minLines]나 [maxLines]가 2 이상이면 테두리 있는 HIG 텍스트 에디터, 한 줄로 고정되면
+ * 테두리 있는 HIG 텍스트 필드. 입력은 [rememberBoundTextFieldState]로 호출부의 값과 동기화한다. HIG 입력에는
+ * 떠오르는 라벨이 없으므로 비어 있는 동안의 안내 문구는 [placeholder]를 우선하고 없을 때만 [label]을
+ * 쓰며, [label]은 항상 접근성 설명으로 노출한다.
  *
  * @param value 필드의 현재 텍스트.
  * @param onValueChange 사용자가 필드를 편집할 때마다 새 텍스트와 함께 호출된다.
  * @param modifier `fillMaxWidth()`와 48dp 최소 높이가 적용된 뒤, 필드에 적용되는 modifier.
- * @param label 안내 문구이자 접근성 설명으로 쓰이는 라벨. null이면 생략된다.
- * @param placeholder [label]이 없을 때 [value]가 비어 있는 동안 표시되는 텍스트.
+ * @param label 접근성 설명으로 쓰이는 라벨이며 [placeholder]가 없으면 안내 문구로도 쓰인다. null이면 생략된다.
+ * @param placeholder [value]가 비어 있는 동안 표시되는 텍스트.
  * @param enabled 필드가 입력을 받을지 여부.
- * @param minLines 보이는 텍스트 줄의 최소 개수. 2 이상이면 여러 줄 에디터로 그린다.
- * @param maxLines 여러 줄 에디터가 내부적으로 스크롤되기 전, 보이는 텍스트 줄의 최대 개수.
+ * @param minLines 보이는 텍스트 줄의 최소 개수.
+ * @param maxLines 필드가 내부적으로 스크롤되기 전, 보이는 텍스트 줄의 최대 개수. 1이면 한 줄 필드로 그린다.
  */
 @Composable
 actual fun TeddTextField(
@@ -41,13 +41,13 @@ actual fun TeddTextField(
     maxLines: Int,
 ) {
     val state = rememberBoundTextFieldState(value, onValueChange)
-    val hint = label ?: placeholder
+    val hint = placeholder ?: label
     val fieldModifier = modifier
         .fillMaxWidth()
         .defaultMinSize(minHeight = teddReaderSpacing().touchTarget)
         .run { if (label != null) semantics { contentDescription = label } else this }
 
-    if (minLines > 1) {
+    if (minLines > 1 || maxLines > 1) {
         HigTextEditor(
             state = state,
             modifier = fieldModifier,

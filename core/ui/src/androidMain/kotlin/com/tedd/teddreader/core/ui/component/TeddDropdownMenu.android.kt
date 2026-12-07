@@ -1,5 +1,6 @@
 package com.tedd.teddreader.core.ui.component
 
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -18,7 +19,7 @@ import com.tedd.teddreader.core.designsystem.teddReaderTypography
  * @param content 메뉴의 행들.
  */
 @Composable
-actual fun TeddDropdownMenu(
+actual fun BoxScope.TeddDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier,
