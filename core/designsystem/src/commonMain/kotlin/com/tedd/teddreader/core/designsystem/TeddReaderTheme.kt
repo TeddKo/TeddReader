@@ -183,6 +183,9 @@ fun readerColors(): ReaderColors = LocalReaderColors.current
  * 화면에서 사용하는 앱 고유 척도와 같은 색상으로 만든 Material 테마를 함께 설치하여 기본 컴포넌트도
  * 앱과 어울리게 합니다.
  *
+ * iOS 에서는 전체를 [PlatformTheme]이 HIG 테마로 감싸 HIG 컴포넌트가 올바른 환경을 읽게 하며, 앱 고유
+ * 토큰과 Material 테마는 두 플랫폼에서 동일합니다.
+ *
  * 읽기 페이지는 앱 크롬의 다크 모드 여부와 독립적으로 독자 자신의 선택을 따릅니다. 어두운 앱에서 세피아
  * 종이를 쓰거나 사용자 팔레트를 쓸 수 있으므로 리더 팔레트는 [darkTheme]에서 파생하지 않고 *별도*
  * 매개변수로 받습니다.
@@ -205,24 +208,26 @@ fun TeddReaderTheme(
     val appColors = if (darkTheme) DarkTeddReaderColors else LightTeddReaderColors
     val colorScheme = if (darkTheme) DarkMaterialColorScheme else LightMaterialColorScheme
 
-    CompositionLocalProvider(
-        LocalTeddReaderColors provides appColors,
-        LocalTeddReaderTypography provides DefaultTeddReaderTypography,
-        LocalTeddReaderSpacing provides DefaultTeddReaderSpacing,
-        LocalTeddReaderShapes provides DefaultTeddReaderShapes,
-        LocalTeddReaderElevation provides DefaultTeddReaderElevation,
-        LocalTeddReaderMotion provides DefaultTeddReaderMotion,
-        LocalTeddReaderIconography provides DefaultTeddReaderIconography,
-        LocalTeddReaderBreakpoints provides DefaultTeddReaderBreakpoints,
-        LocalTeddReaderStroke provides DefaultTeddReaderStroke,
-        LocalReaderColors provides readerColors,
-        LocalContentColor provides appColors.onBackground,
-    ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = DefaultMaterialTypography,
-            shapes = DefaultMaterialShapes,
-            content = content,
-        )
+    PlatformTheme(darkTheme) {
+        CompositionLocalProvider(
+            LocalTeddReaderColors provides appColors,
+            LocalTeddReaderTypography provides DefaultTeddReaderTypography,
+            LocalTeddReaderSpacing provides DefaultTeddReaderSpacing,
+            LocalTeddReaderShapes provides DefaultTeddReaderShapes,
+            LocalTeddReaderElevation provides DefaultTeddReaderElevation,
+            LocalTeddReaderMotion provides DefaultTeddReaderMotion,
+            LocalTeddReaderIconography provides DefaultTeddReaderIconography,
+            LocalTeddReaderBreakpoints provides DefaultTeddReaderBreakpoints,
+            LocalTeddReaderStroke provides DefaultTeddReaderStroke,
+            LocalReaderColors provides readerColors,
+            LocalContentColor provides appColors.onBackground,
+        ) {
+            MaterialTheme(
+                colorScheme = colorScheme,
+                typography = DefaultMaterialTypography,
+                shapes = DefaultMaterialShapes,
+                content = content,
+            )
+        }
     }
 }
