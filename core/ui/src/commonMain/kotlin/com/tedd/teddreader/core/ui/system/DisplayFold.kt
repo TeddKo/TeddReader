@@ -35,7 +35,7 @@ data class DisplayFold(
  * 책 자세로 들어가거나 나올 때) 재컴포지션된다.
  *
  * @return 플랫폼이 보고한 폴드, 또는 폴드가 없는 기기, Android에서 현재 폴딩 기능이 보고되지 않는
- * 경우, 그리고 iOS에서는 조건 없이 null(iOS `actual` 참고).
+ * 경우, iOS에서 호스트 앱이 폴드 브리지를 등록하지 않았거나 힌지 영역이 보고되지 않는 경우.
  */
 @Composable
 expect fun rememberDisplayFold(): DisplayFold?
