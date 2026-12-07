@@ -1,0 +1,47 @@
+package com.tedd.teddreader.core.ui.component
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import com.tedd.teddreader.core.designsystem.teddReaderColors
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
+import io.tedd.cmp.hig.components.foundation.HigScaffold
+
+/**
+ * iOS 구현체: 배경을 앱 배경으로 고정한 HIG 스캐폴드로, 바 아래까지 연장되는 콘텐츠에 바 높이만큼의
+ * 패딩을 전달한다. 스캐폴드 서피스 위의 글자색이 앱 배경의 콘텐츠 색상을 따르도록 콘텐츠 색상을 함께
+ * 발행한다.
+ *
+ * @param modifier 스캐폴드에 적용된다.
+ * @param topBar 화면의 상단 바.
+ * @param bottomBar 화면의 하단 바.
+ * @param contentWindowInsets [content]에 패딩으로 전달할 창 인셋.
+ * @param content 화면 본문. 바들이 남긴 인셋을 전달받는다.
+ */
+@Composable
+actual fun TeddScaffold(
+    modifier: Modifier,
+    topBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    contentWindowInsets: WindowInsets,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val colors = teddReaderColors()
+    CompositionLocalProvider(LocalTeddContentColor provides colors.onBackground) {
+        HigScaffold(
+            modifier = modifier,
+            topBar = topBar,
+            bottomBar = bottomBar,
+            background = colors.background,
+            contentWindowInsets = contentWindowInsets,
+            content = content,
+        )
+    }
+}
+
+/** iOS 구현체: 시스템 바 영역([WindowInsets.Companion.systemBars])을 기본 콘텐츠 인셋으로 쓴다. */
+@Composable
+internal actual fun teddScaffoldWindowInsets(): WindowInsets = WindowInsets.systemBars

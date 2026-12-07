@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -16,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
 
 /**
  * 관련된 설정 행들(보통 [TeddRadioRow]/[TeddSwitchRow]/[TeddCheckboxRow]/[TeddSliderRow])을 선택적
@@ -75,7 +75,7 @@ fun TeddOptionGroup(
             .fillMaxWidth()
             .background(colors.surface),
     ) {
-        CompositionLocalProvider(LocalContentColor provides teddReaderColors().onSurface) {
+        CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
             if (title != null || description != null) {
                 Column(
                     modifier = Modifier

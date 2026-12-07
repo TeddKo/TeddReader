@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -20,18 +17,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
 import com.tedd.teddreader.core.ui.extension.teddToggleable
 
 /**
- * 제목/설명과 후행 [Switch]를 짝짓는 설정 행으로, 스위치 thumb만이 아니라 행 전체가 탭
- * 타깃이다 — 행 자체가 `role = Role.Switch`로 [teddToggleable]을 가지고, [Switch]에는
- * `onCheckedChange = null`이 전달되어 시각적으로는 렌더링되지만 그 자체의 더 작은 탭 타깃은 등록하지
- * 않는다. 이 분리가 없으면 작은 스위치 컨트롤 자체가 아닌 곳을 탭해도 아무 일도 일어나지 않게 되어,
- * 이 앱의 설정 화면이 다른 모든 곳에서 의존하는 행 크기의 터치 타깃이 깨진다([TeddRadioRow],
- * [TeddCheckboxRow] 참고). [Switch] 자체는 새로 만들지 않고 그대로 유지한다.
- * `onCheckedChange = null`이 이미 그것을 비상호작용 상태로 만들어 자체 리플이 없기 때문이다 — 그
- * `colors`만 주변 Material 스킴 대신 이 앱의 토큰에 고정하여, 그 스킴이 [teddReaderColors]에서
- * 벗어나더라도 thumb와 track이 올바르게 유지되게 한다.
+ * 제목/설명과 후행 스위치 그림([TeddSwitchControl])을 짝짓는 설정 행으로, 스위치 thumb만이 아니라 행
+ * 전체가 탭 타깃이다 — 행 자체가 `role = Role.Switch`로 [teddToggleable]을 가지고, 스위치 그림은
+ * 입력 없이 상태만 렌더링하여 그 자체의 더 작은 탭 타깃은 등록하지 않는다. 이 분리가 없으면 작은 스위치
+ * 컨트롤 자체가 아닌 곳을 탭해도 아무 일도 일어나지 않게 되어, 이 앱의 설정 화면이 다른 모든 곳에서
+ * 의존하는 행 크기의 터치 타깃이 깨진다([TeddRadioRow], [TeddCheckboxRow] 참고). 스위치 그림은
+ * Android 에서 앱 토큰으로 색을 고정한 Material 스위치이고 iOS 에서 HIG 토글이다.
  *
  * @param title [teddReaderTypography]의 `settingTitle` 스타일로 표시되는 행의 주요 텍스트.
  * @param checked 스위치를 켜진 상태로 그릴지 여부.
@@ -62,7 +57,7 @@ fun TeddSwitchRow(
     val typography = teddReaderTypography()
     val colors = teddReaderColors()
 
-    CompositionLocalProvider(LocalContentColor provides teddReaderColors().onSurface) {
+    CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
@@ -88,19 +83,7 @@ fun TeddSwitchRow(
                     )
                 }
             }
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.onPrimary,
-                    checkedTrackColor = colors.primary,
-                    checkedBorderColor = colors.primary,
-                    uncheckedThumbColor = colors.outline,
-                    uncheckedTrackColor = colors.surfaceContainerHighest,
-                    uncheckedBorderColor = colors.outline,
-                ),
-            )
+            TeddSwitchControl(checked = checked, enabled = enabled)
         }
     }
 }

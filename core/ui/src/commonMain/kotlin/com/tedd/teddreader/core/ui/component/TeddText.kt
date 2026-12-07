@@ -1,7 +1,6 @@
 package com.tedd.teddreader.core.ui.component
 
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -10,6 +9,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
 
 /**
  * 화면에 텍스트를 놓는 앱의 유일한 방법이며, 화면이 Material 자체의 `Text`에 결코 손대지 않는
@@ -28,10 +28,10 @@ import com.tedd.teddreader.core.designsystem.teddReaderTypography
  * 이름 붙은 기본값을 가진 명시적 파라미터로 만든다는 것은, 라벨이 어떻게 보이는지가 그 라벨이 쓰인
  * 곳에서 결정된다는 뜻이다.
  *
- * 색상은 여전히 상속되는 유일한 것으로, Material의 `LocalContentColor`를 통해서다. 이는 의도적이다:
- * 이 앱이 Material에서 그대로 유지하는 시트, 메뉴, 슬라이더, 텍스트 필드는 모두 그 local을 통해
- * 자신의 콘텐츠 색상을 발행하므로, 그중 하나 안의 라벨은 그것을 읽어야 하며 그렇지 않으면 자신이 속한
- * 컨테이너와 어긋나게 된다.
+ * 색상은 여전히 상속되는 유일한 것으로, 플랫폼 콘텐츠 색상 통로인 `LocalTeddContentColor`를 통해서다.
+ * 이는 의도적이다: Android 에서는 Material 의 시트, 메뉴, 다이얼로그가, iOS 에서는 HIG 의 시트, 팝오버,
+ * 알림이 모두 그 통로로 자신의 콘텐츠 색상을 발행하므로, 그중 하나 안의 라벨은 그것을 읽어야 하며
+ * 그렇지 않으면 자신이 속한 컨테이너와 어긋나게 된다.
  *
  * @param text 렌더링할 문자열.
  * @param modifier 텍스트의 레이아웃 노드에 적용되는 modifier.
@@ -56,7 +56,7 @@ fun TeddText(
     overflow: TextOverflow = TextOverflow.Clip,
     textAlign: TextAlign? = null,
 ) {
-    val resolvedColor = if (color == Color.Unspecified) LocalContentColor.current else color
+    val resolvedColor = if (color == Color.Unspecified) LocalTeddContentColor.current else color
     val coloredStyle = style.copy(color = resolvedColor)
     val resolvedStyle = if (textAlign == null) coloredStyle else coloredStyle.copy(textAlign = textAlign)
 
