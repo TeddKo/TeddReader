@@ -861,7 +861,7 @@ private const val MAX_EPUB_CSS_MEDIA_DEPTH = 32
 private fun stripCssComments(css: String): String = css.replace(CssCommentRegex, " ")
 
 /** [stripCssComments]가 지워버릴 CSS 블록 주석을 매칭한다. 줄바꿈에 걸쳐서도 매칭된다. */
-private val CssCommentRegex = Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)
+private val CssCommentRegex = Regex("""/\*[\s\S]*?\*/""")
 /**
  * 선택자를 그 복합 부분들을 구분하는 결합자 어느 것이든 기준으로 나눈다; 모든 결합자는 일반 자손
  * 결합자로 읽힌다 — [CssSelector.matches] 참고.

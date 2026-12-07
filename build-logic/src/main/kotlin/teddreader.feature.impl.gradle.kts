@@ -1,5 +1,4 @@
 import org.gradle.api.artifacts.VersionCatalogsExtension
-import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
     id("teddreader.koin")
@@ -8,17 +7,8 @@ plugins {
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 val featurePath = project.path.removeSuffix(":impl")
-val featureName = featurePath.substringAfterLast(":")
-val featureFrameworkName = "TeddReader" + featureName.replaceFirstChar { it.titlecase() }
 
 kotlin {
-    targets.withType<KotlinNativeTarget>().configureEach {
-        binaries.framework {
-            baseName = featureFrameworkName
-            binaryOption("bundleId", "com.tedd.teddreader.feature.$featureName")
-            isStatic = true
-        }
-    }
     sourceSets {
         commonMain.dependencies {
             implementation(project("$featurePath:api"))
