@@ -2,10 +2,11 @@ package com.tedd.teddreader.core.ui.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.tedd.teddreader.core.designsystem.teddReaderColors
 import io.tedd.cmp.hig.components.selection.HigSlider
 
 /**
- * iOS 구현체: 값 범위, 단계, 활성 여부, 드래그 종료 콜백을 그대로 넘기는 HIG 슬라이더. thumb 와 track 의
+ * iOS 구현체: 값 범위, 단계, 활성 여부, 드래그 종료 콜백을 그대로 넘기는 HIG 슬라이더. 채움 색은 앱의 primary 를 따르고 thumb 와 track 의
  * 모양, 누름 렌즈, 단계 햅틱은 HIG 슬라이더가 소유한다.
  *
  * @param value 슬라이더의 현재 값. [valueRange] 안에 들어야 한다.
@@ -34,5 +35,6 @@ actual fun TeddSlider(
         steps = steps,
         enabled = enabled,
         onValueChangeFinished = onValueChangeFinished,
+        tint = teddReaderColors().primary,
     )
 }

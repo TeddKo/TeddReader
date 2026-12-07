@@ -1,6 +1,7 @@
 package com.tedd.teddreader.core.ui.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -19,9 +20,9 @@ import com.tedd.teddreader.core.designsystem.teddReaderSpacing
  * 팝오버를 사용한다. HIG 의 메뉴 컴포넌트는 컴포저블 행이 아니라 선언형 항목 목록만 받으므로 컴포저블
  * 콘텐츠 계약을 유지할 수 있는 팝오버를 쓴다.
  *
- * 메뉴는 부모를 기준으로 스스로 위치를 잡으므로, 이를 여는 컨트롤과 같은 컨테이너 안에 두어야
- * 한다 — 보통은 아이콘 버튼도 함께 담고 있는 `Box`다. iOS 의 팝오버는 그 컨테이너의 시작 모서리를 앵커로
- * 삼아 그 아래에 놓인다.
+ * 메뉴는 부모를 기준으로 스스로 위치를 잡으므로, 이를 여는 컨트롤과 같은 `Box` 안에 두어야 한다.
+ * 그래서 [BoxScope]의 확장으로 선언한다. iOS 의 팝오버는 그 `Box` 전체 경계를 앵커로 삼아, 여는 컨트롤을
+ * 가리지 않고 그 아래에 놓인다.
  *
  * @param expanded 메뉴가 표시 중인지 여부. 메뉴를 여는 컨트롤이 메뉴 자체의 컴포지션 바깥에 있으므로
  * 이 상태는 호출자가 소유한다.
@@ -31,7 +32,7 @@ import com.tedd.teddreader.core.designsystem.teddReaderSpacing
  * @param content 메뉴의 행들로, 보통은 [TeddDropdownMenuItem] 호출들이다.
  */
 @Composable
-expect fun TeddDropdownMenu(
+expect fun BoxScope.TeddDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
