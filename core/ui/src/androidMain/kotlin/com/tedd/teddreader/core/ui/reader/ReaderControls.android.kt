@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -95,6 +97,22 @@ actual fun ReaderTopControls(
                 actions()
             }
         }
+    }
+}
+
+/** Android 구현체: 본문 위 상단·하단 가장자리에 바를 겹쳐 놓는 [Box]. [background]는 사용하지 않는다. */
+@Composable
+actual fun ReaderChromeScaffold(
+    modifier: Modifier,
+    background: Color,
+    topBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = modifier) {
+        Box(modifier = Modifier.fillMaxSize()) { content() }
+        Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()) { topBar() }
+        Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { bottomBar() }
     }
 }
 

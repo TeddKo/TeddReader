@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -84,6 +85,25 @@ expect fun ReaderBottomControls(
     windowInsets: WindowInsets = WindowInsets(0, 0, 0, 0),
     contentPadding: PaddingValues? = null,
     actions: @Composable RowScope.() -> Unit = {},
+)
+
+/**
+ * 리더 본문 위에 [topBar]와 [bottomBar]를 얹는 골격. Android 에서는 본문 위 상·하단에 바를 겹쳐 놓고,
+ * iOS 에서는 HIG 스캐폴드가 바 뒤에 라이브러리의 스크롤 에지 효과를 깐다.
+ *
+ * @param modifier 골격 루트에 적용된다.
+ * @param background iOS 스크롤 에지가 바 뒤에 깔 배경색. Android 에서는 사용하지 않는다.
+ * @param topBar 상단에 놓일 바. 보이지 않을 때는 높이가 0 이어야 한다.
+ * @param bottomBar 하단에 놓일 바. 보이지 않을 때는 높이가 0 이어야 한다.
+ * @param content 바 아래까지 연장되는 리더 본문.
+ */
+@Composable
+expect fun ReaderChromeScaffold(
+    modifier: Modifier,
+    background: Color,
+    topBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    content: @Composable () -> Unit,
 )
 
 /**

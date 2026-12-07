@@ -36,9 +36,8 @@ import com.tedd.teddreader.core.designsystem.teddReaderBreakpoints
 import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.component.TeddBackButton
 import com.tedd.teddreader.core.ui.component.TeddErrorBanner
-import com.tedd.teddreader.core.ui.component.TeddIcon
-import com.tedd.teddreader.core.ui.component.TeddIconButton
 import com.tedd.teddreader.core.ui.component.TeddListItem
 import com.tedd.teddreader.core.ui.component.TeddLoadingIndicator
 import com.tedd.teddreader.core.ui.component.TeddScaffold
@@ -47,7 +46,6 @@ import com.tedd.teddreader.core.ui.component.TeddSectionKind
 import com.tedd.teddreader.core.ui.component.TeddText
 import com.tedd.teddreader.core.ui.component.TeddTopBar
 import com.tedd.teddreader.core.ui.generated.resources.*
-import com.tedd.teddreader.core.ui.icon.TeddIcons
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.viewmodel.koinViewModel
@@ -125,9 +123,7 @@ fun DocumentInfoScreen(
             TeddTopBar(
                 title = stringResource(Res.string.document_info),
                 navigationIcon = {
-                    TeddIconButton(onClick = onBack, contentDescription = stringResource(Res.string.back)) {
-                        TeddIcon(imageVector = TeddIcons.Back, contentDescription = null)
-                    }
+                    TeddBackButton(onClick = onBack, contentDescription = stringResource(Res.string.back))
                 },
             )
         },

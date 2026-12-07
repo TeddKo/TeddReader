@@ -10,8 +10,8 @@ import io.tedd.cmp.hig.components.navigation.HigNavigationBar
 import io.tedd.cmp.hig.components.navigation.TitleDisplayMode
 
 /**
- * iOS 구현체: 앱 배경을 칠하지 않는 HIG 내비게이션 바를 인라인 제목으로 사용하고, 선행·후행 콘텐츠는 각각
- * 글래스 그룹 하나에 담는다. 바 배경과 콘텐츠 색은 HIG 쪽이 정하므로 [contentPadding]은 사용하지 않는다.
+ * iOS 구현체: 앱 배경을 칠하지 않는 HIG 내비게이션 바를 인라인 제목으로 사용한다. 선행 콘텐츠는 그대로
+ * 두고(뒤로 가기 버튼이 스스로 글래스 원이다), 후행 콘텐츠는 글래스 그룹 하나에 담는다. 바 배경과 콘텐츠 색은 HIG 쪽이 정하므로 [contentPadding]은 사용하지 않는다.
  *
  * @param title 바의 제목.
  * @param modifier 바 루트에 적용되는 modifier.
@@ -36,7 +36,7 @@ actual fun TeddTopBar(
         modifier = modifier,
         displayMode = TitleDisplayMode.Inline,
         subtitle = subtitle,
-        leading = navigationIcon?.let { icon -> { HigNavBarGroup { icon() } } },
+        leading = navigationIcon,
         trailing = { HigNavBarGroup { actions() } },
         windowInsets = windowInsets,
     )

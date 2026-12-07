@@ -85,11 +85,11 @@ import com.tedd.teddreader.core.designsystem.toColor
 import com.tedd.teddreader.core.designsystem.teddReaderMotion
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.component.TeddBackButton
+import com.tedd.teddreader.core.ui.component.TeddBarAction
+import com.tedd.teddreader.core.ui.component.TeddBarActionButton
 import com.tedd.teddreader.core.ui.component.TeddButton
 import com.tedd.teddreader.core.ui.component.TeddFullScreenLoadingIndicator
-import com.tedd.teddreader.core.ui.component.TeddIcon
-import com.tedd.teddreader.core.ui.component.TeddIconButton
-import com.tedd.teddreader.core.ui.icon.TeddIcons
 import com.tedd.teddreader.core.ui.component.TeddModalBottomSheet
 import com.tedd.teddreader.core.ui.component.TeddOptionGroup
 import com.tedd.teddreader.core.ui.component.TeddRadioRow
@@ -103,6 +103,7 @@ import com.tedd.teddreader.core.ui.reader.ReaderOptionPreview
 import com.tedd.teddreader.core.ui.reader.ReaderPageSurface
 import com.tedd.teddreader.core.ui.reader.rememberReaderPageBreaker
 import com.tedd.teddreader.core.ui.reader.loadReaderEmbeddedFontFamilies
+import com.tedd.teddreader.core.ui.reader.ReaderChromeScaffold
 import com.tedd.teddreader.core.ui.reader.ReaderTopControls
 import com.tedd.teddreader.core.ui.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -698,7 +699,7 @@ private fun ReaderContent(
             }
 
             Column(modifier = Modifier.fillMaxSize()) {
-                Box(
+                ReaderChromeScaffold(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -710,6 +711,93 @@ private fun ReaderContent(
                                 if (dimAlpha > 0f) drawRect(Color.Black.copy(alpha = dimAlpha))
                             }
                         },
+                    background = uiState.style.readerColors().background,
+                    topBar = {
+                        AnimatedVisibility(
+                            visible = uiState.isControlsVisible,
+                            enter = fadeIn(tween(motion.mediumDurationMs)) +
+                                slideInVertically(tween(motion.mediumDurationMs)) { -it / 4 },
+                            exit = fadeOut(tween(motion.shortDurationMs)) +
+                                slideOutVertically(tween(motion.shortDurationMs)) { -it / 4 },
+                        ) {
+                            ReaderTopControls(
+                                title = uiState.documentTitle,
+                                style = uiState.style,
+                                windowInsets = systemBarsInsets.only(WindowInsetsSides.Top),
+                                titleLabel = null,
+                                navigationIcon = {
+                                    TeddBackButton(onClick = onBack, contentDescription = stringResource(Res.string.back))
+                                },
+                                actions = {
+                                    TeddBarActionButton(
+                                        action = if (uiState.isFavorite) TeddBarAction.BookmarkFilled else TeddBarAction.Bookmark,
+                                        onClick = onFavoriteToggle,
+                                        contentDescription = if (uiState.isFavorite) {
+                                            stringResource(Res.string.remove_from_favorites)
+                                        } else {
+                                            stringResource(Res.string.add_to_favorites)
+                                        },
+                                        tint = if (uiState.isFavorite) {
+                                            uiState.style.readerColors().bookmark
+                                        } else {
+                                            Color.Unspecified
+                                        },
+                                    )
+                                    ReaderActionMenu(
+                                        expanded = isActionMenuExpanded,
+                                        isCurrentPageSaved = uiState.isCurrentPageSaved,
+                                        onExpandedChange = onActionMenuExpandedChange,
+                                        onActionSelected = onActionSelected,
+                                    )
+                                },
+                            )
+                        }
+                    },
+                    bottomBar = {
+                        AnimatedVisibility(
+                            visible = uiState.isControlsVisible,
+                            enter = fadeIn(tween(motion.mediumDurationMs)) +
+                                slideInVertically(tween(motion.mediumDurationMs)) { it / 4 },
+                            exit = fadeOut(tween(motion.shortDurationMs)) +
+                                slideOutVertically(tween(motion.shortDurationMs)) { it / 4 },
+                        ) {
+                            ReaderBottomActionBar(
+                                pageIndex = actionBarPageIndex,
+                                style = uiState.style,
+                                isAutoScrollEnabled = uiState.autoScrollConfig.enabled,
+                                showProgress = uiState.showProgress,
+                                isPaginationComplete = uiState.isPaginationComplete,
+                                onAutoScrollToggle = onAutoScrollToggle,
+                                onPageSelected = { page ->
+                                    onGoToPage(
+                                        readerSpreadAnchorPage(
+                                            selectedSpread = page,
+                                            totalPages = uiState.pageIndex.total,
+                                            paneCount = paneCount,
+                                        ),
+                                    )
+                                },
+                                onPreviousPage = {
+                                    requestPageMove(ReaderPageMovement.Previous)
+                                },
+                                onNextPage = {
+                                    requestPageMove(ReaderPageMovement.Next)
+                                },
+                                sliderValue = actionBarSliderValue,
+                                onSliderValueChange = onBottomSliderValueChange,
+                                chapterTitle = uiState.currentPage.chapterTitle
+                                    .takeIf { uiState.documentFormat == DocumentFormat.EPUB },
+                                chapterPageIndex = uiState.currentPage.chapterPageIndex
+                                    .takeIf { uiState.documentFormat == DocumentFormat.EPUB },
+                                canGoPrevious = uiState.pageIndex.current > 0,
+                                canGoNext = readerNextPage(
+                                    currentPage = uiState.pageIndex.current,
+                                    totalPages = uiState.pageIndex.total,
+                                    paneCount = paneCount,
+                                ) != null || canRequestNextPage,
+                            )
+                        }
+                    },
                 ) {
                     ReaderAutoScrollEffect(
                         uiState = uiState,
@@ -836,112 +924,6 @@ private fun ReaderContent(
                                     modifier = Modifier.weight(1f - spreadLeftWeight).fillMaxHeight(),
                                 )
                             }
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxWidth(),
-                    ) {
-                        AnimatedVisibility(
-                            visible = uiState.isControlsVisible,
-                            enter = fadeIn(tween(motion.mediumDurationMs)) +
-                                slideInVertically(tween(motion.mediumDurationMs)) { -it / 4 },
-                            exit = fadeOut(tween(motion.shortDurationMs)) +
-                                slideOutVertically(tween(motion.shortDurationMs)) { -it / 4 },
-                        ) {
-                            ReaderTopControls(
-                                title = uiState.documentTitle,
-                                style = uiState.style,
-                                windowInsets = systemBarsInsets.only(WindowInsetsSides.Top),
-                                titleLabel = null,
-                                navigationIcon = {
-                                    TeddIconButton(onClick = onBack, contentDescription = stringResource(Res.string.back)) {
-                                        TeddIcon(imageVector = TeddIcons.Back, contentDescription = null)
-                                    }
-                                },
-                                actions = {
-                                    TeddIconButton(
-                                        onClick = onFavoriteToggle,
-                                        contentDescription = if (uiState.isFavorite) {
-                                            stringResource(Res.string.remove_from_favorites)
-                                        } else {
-                                            stringResource(Res.string.add_to_favorites)
-                                        },
-                                    ) {
-                                        TeddIcon(
-                                            imageVector = if (uiState.isFavorite) {
-                                                TeddIcons.BookmarkFilled
-                                            } else {
-                                                TeddIcons.BookmarkOutline
-                                            },
-                                            contentDescription = null,
-                                            tint = if (uiState.isFavorite) {
-                                                uiState.style.readerColors().bookmark
-                                            } else {
-                                                Color.Unspecified
-                                            },
-                                        )
-                                    }
-                                    ReaderActionMenu(
-                                        expanded = isActionMenuExpanded,
-                                        isCurrentPageSaved = uiState.isCurrentPageSaved,
-                                        onExpandedChange = onActionMenuExpandedChange,
-                                        onActionSelected = onActionSelected,
-                                    )
-                                },
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth(),
-                    ) {
-                        AnimatedVisibility(
-                            visible = uiState.isControlsVisible,
-                            enter = fadeIn(tween(motion.mediumDurationMs)) +
-                                slideInVertically(tween(motion.mediumDurationMs)) { it / 4 },
-                            exit = fadeOut(tween(motion.shortDurationMs)) +
-                                slideOutVertically(tween(motion.shortDurationMs)) { it / 4 },
-                        ) {
-                            ReaderBottomActionBar(
-                                pageIndex = actionBarPageIndex,
-                                style = uiState.style,
-                                isAutoScrollEnabled = uiState.autoScrollConfig.enabled,
-                                showProgress = uiState.showProgress,
-                                isPaginationComplete = uiState.isPaginationComplete,
-                                onAutoScrollToggle = onAutoScrollToggle,
-                                onPageSelected = { page ->
-                                    onGoToPage(
-                                        readerSpreadAnchorPage(
-                                            selectedSpread = page,
-                                            totalPages = uiState.pageIndex.total,
-                                            paneCount = paneCount,
-                                        ),
-                                    )
-                                },
-                                onPreviousPage = {
-                                    requestPageMove(ReaderPageMovement.Previous)
-                                },
-                                onNextPage = {
-                                    requestPageMove(ReaderPageMovement.Next)
-                                },
-                                sliderValue = actionBarSliderValue,
-                                onSliderValueChange = onBottomSliderValueChange,
-                                chapterTitle = uiState.currentPage.chapterTitle
-                                    .takeIf { uiState.documentFormat == DocumentFormat.EPUB },
-                                chapterPageIndex = uiState.currentPage.chapterPageIndex
-                                    .takeIf { uiState.documentFormat == DocumentFormat.EPUB },
-                                canGoPrevious = uiState.pageIndex.current > 0,
-                                canGoNext = readerNextPage(
-                                    currentPage = uiState.pageIndex.current,
-                                    totalPages = uiState.pageIndex.total,
-                                    paneCount = paneCount,
-                                ) != null || canRequestNextPage,
-                            )
                         }
                     }
                 }

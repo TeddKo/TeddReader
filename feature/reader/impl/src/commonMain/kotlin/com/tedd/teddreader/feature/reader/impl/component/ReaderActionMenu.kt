@@ -11,14 +11,13 @@ import com.tedd.teddreader.core.designsystem.TeddReaderTheme
 import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.component.TeddBarAction
+import com.tedd.teddreader.core.ui.component.TeddBarActionButton
 import com.tedd.teddreader.core.ui.component.TeddDivider
 import com.tedd.teddreader.core.ui.component.TeddDropdownMenu
 import com.tedd.teddreader.core.ui.component.TeddDropdownMenuItem
-import com.tedd.teddreader.core.ui.component.TeddIcon
-import com.tedd.teddreader.core.ui.component.TeddIconButton
 import com.tedd.teddreader.core.ui.component.TeddText
 import com.tedd.teddreader.core.ui.generated.resources.*
-import com.tedd.teddreader.core.ui.icon.TeddIcons
 import com.tedd.teddreader.feature.reader.impl.ReaderMenuAction
 import org.jetbrains.compose.resources.stringResource
 
@@ -44,12 +43,11 @@ fun ReaderActionMenu(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
-        TeddIconButton(
+        TeddBarActionButton(
+            action = TeddBarAction.More,
             onClick = { onExpandedChange(true) },
             contentDescription = stringResource(Res.string.reader_actions),
-        ) {
-            TeddIcon(imageVector = TeddIcons.MoreVert, contentDescription = null)
-        }
+        )
         TeddDropdownMenu(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },

@@ -35,6 +35,7 @@ import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
 import com.tedd.teddreader.core.domain.repository.Bookmark
 import com.tedd.teddreader.core.ui.component.TeddAlertDialog
+import com.tedd.teddreader.core.ui.component.TeddBackButton
 import com.tedd.teddreader.core.ui.component.TeddButton
 import com.tedd.teddreader.core.ui.component.TeddButtonEmphasis
 import com.tedd.teddreader.core.ui.component.TeddErrorBanner
@@ -199,9 +200,7 @@ fun BookmarksScreen(
                 title = stringResource(Res.string.saved_places),
                 subtitle = subtitle,
                 navigationIcon = {
-                    TeddIconButton(onClick = onBack, contentDescription = stringResource(Res.string.back)) {
-                        TeddIcon(imageVector = TeddIcons.Back, contentDescription = null)
-                    }
+                    TeddBackButton(onClick = onBack, contentDescription = stringResource(Res.string.back))
                 },
             )
         },
