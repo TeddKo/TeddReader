@@ -191,6 +191,7 @@ fun ReaderBottomActionBar(
                     onClick = onPreviousPage,
                     enabled = canGoPrevious && !isAutoScrollEnabled,
                     contentDescription = stringResource(Res.string.previous_page),
+                    allowRapidTaps = true,
                 ) {
                     TeddIcon(imageVector = TeddIcons.Previous, contentDescription = null)
                 }
@@ -198,11 +199,13 @@ fun ReaderBottomActionBar(
                     onClick = onNextPage,
                     enabled = canGoNext && !isAutoScrollEnabled,
                     contentDescription = stringResource(Res.string.next_page),
+                    allowRapidTaps = true,
                 ) {
                     TeddIcon(imageVector = TeddIcons.Next, contentDescription = null)
                 }
                 TeddIconButton(
                     onClick = onAutoScrollToggle,
+                    allowRapidTaps = true,
                     contentDescription = if (isAutoScrollEnabled) stringResource(Res.string.pause_auto_scroll) else stringResource(Res.string.start_auto_scroll),
                 ) {
                     TeddIcon(

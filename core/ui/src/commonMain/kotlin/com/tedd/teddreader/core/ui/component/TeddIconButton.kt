@@ -15,7 +15,8 @@ import com.tedd.teddreader.core.ui.extension.teddClickable
 import com.tedd.teddreader.core.ui.icon.TeddIcons
 
 /**
- * Material의 `IconButton` 대신 [teddClickable] 위에 만든, 아이콘만 있는 탭 타깃. `IconButton`의
+ * 아이콘만 있는 탭 타깃의 플랫폼 분기점. iOS 는 48dp 최소 터치 크기를 유지한 HIG 배경 없는 버튼으로 렌더링된다.
+ * 아래 설명은 Android 구현에 해당하는 내용. Material의 `IconButton` 대신 [teddClickable] 위에 만든, 아이콘만 있는 탭 타깃. `IconButton`의
  * 리플은 이 앱의 리플 정책이 금지하는 `contentColor`에서 색상을 가져오기 때문이다([teddClickable]
  * 참고). 리플/클립 모양으로 [CircleShape]가 전달되는데, 이는 `IconButton` 자체가 기본으로 귀결되는
  * 모양이기 때문이며, 그래서 눌림 피드백이 그 둥근 형태를 유지한다. [sizeIn] 경계는 앱이 어디서나
@@ -29,14 +30,27 @@ import com.tedd.teddreader.core.ui.icon.TeddIcons
  * @param enabled 버튼이 탭에 반응할지 여부. false이면 클릭 semantics도 제거된다.
  * @param contentDescription 이 버튼에 대해 읽히는 접근성 라벨. null이거나 공백이면
  * `contentDescription` semantics가 붙지 않는다(아이콘이 자체 라벨을 제공하거나, 라벨 없이 남는다).
+ * @param allowRapidTaps 연속 탭을 모두 전달해야 하는 버튼(리더 페이지 이동 화살표 등) 여부. true이면 iOS 에서도
+ * 300ms 앱 전역 연타 차단이 걸린 HIG 버튼 대신 연타 차단 없는 기존 탭 타깃을 쓴다. Android 는 항상 차단 없음.
  * @param content 버튼 안에 표시되는 아이콘(또는 다른 작은 콘텐츠).
  */
 @Composable
-fun TeddIconButton(
+expect fun TeddIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentDescription: String? = null,
+    allowRapidTaps: Boolean = false,
+    content: @Composable () -> Unit,
+)
+
+/** [TeddIconButton]의 Android 렌더링 본체. [teddClickable] 원형 리플과 48dp 최소 터치 크기를 적용한 아이콘 탭 타깃. */
+@Composable
+internal fun TeddClickableIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    contentDescription: String?,
     content: @Composable () -> Unit,
 ) {
     val spacing = teddReaderSpacing()

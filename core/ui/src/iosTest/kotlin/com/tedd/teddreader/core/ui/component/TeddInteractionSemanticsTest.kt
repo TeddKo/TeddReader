@@ -32,6 +32,7 @@ import com.tedd.teddreader.core.ui.icon.TeddIcons
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import platform.posix.usleep
 
 /**
  * 앱의 리플 및 터치 타깃 정책이 강제하기 위해 존재하는 상호작용 계약을 지킨다.
@@ -85,6 +86,7 @@ class TeddInteractionSemanticsTest {
      * 여기서는 먼저 터치 경계 단언을 시도했지만 무가치한 것으로 드러났다: Compose는 어떤 `selectable`의
      * 히트 테스트든 플랫폼 최소값 쪽으로 늘리므로, 칩의 크기 조정을 무력화해도
      * `assertTouchHeightIsEqualTo(48.dp)`는 계속 통과했다. 실제로 움직이는 것은 레이아웃 경계다.
+     * iOS 칩은 앱 전역 300ms 연타 차단이 걸린 HIG 버튼이므로, 앞선 테스트의 탭이 이 탭을 삼키지 않도록 차단 창만큼 대기.
      */
     @OptIn(ExperimentalTestApi::class)
     @Test
@@ -108,6 +110,7 @@ class TeddInteractionSemanticsTest {
         label.onParent().assertHeightIsAtLeast(touchTarget)
         label.onParent().assertWidthIsAtLeast(touchTarget)
 
+        usleep(HigClickGateWindowMicros)
         label.performClick()
         assertEquals(1, taps, "A tappable chip must invoke its action")
     }
@@ -305,22 +308,23 @@ class TeddInteractionSemanticsTest {
      * 앱 전역 단일 클릭 가드는 그 시간 창 안의 두 번째 탭을 버리며, 이는 오직 opt-in한 호출부에만
      * 해당한다.
      *
-     * modifier를 직접 검증하는 대신 버튼을 통해 검증한다. 이 가드의 목적 전체가 실제 컨트롤이 통통 튀는
-     * 더블탭에 대해 무엇을 하는가이기 때문이다. 일반 버튼은 opt-in하지 않으므로 두 탭 모두 적중해야
-     * 한다; 이것이 가드를 전역으로 켰을 때 가장 깨지기 쉬운 계약의 절반이며, 그렇게 하면 빠른 리스트
-     * 상호작용이 먹통처럼 느껴지게 될 것이다.
+     * iOS 의 HIG 버튼은 300ms 앱 전역 연타 차단을 항상 거는 반면, 페이지 이동 화살표처럼 연속 탭이 그대로
+     * 쌓여야 하는 아이콘 버튼은 `allowRapidTaps`로 그 차단에서 빠진다. 이 계약이 깨지면 빠른 페이지 이동
+     * 탭이 조용히 버려지므로, 두 탭 모두 적중하는지 실제 버튼을 통해 검증한다.
      */
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun plainButtonDeliversEveryTapBecauseGuardIsOptIn() = runComposeUiTest {
+    fun rapidIconButtonDeliversEveryTapBecauseGuardIsOptIn() = runComposeUiTest {
         var taps = 0
         setContent {
             TeddReaderTheme {
-                TeddButton(text = "Add", onClick = { taps++ })
+                TeddIconButton(onClick = { taps++ }, contentDescription = "Next page", allowRapidTaps = true) {
+                    TeddIcon(imageVector = TeddIcons.Next, contentDescription = null)
+                }
             }
         }
 
-        val button = onNodeWithText("Add")
+        val button = onNodeWithContentDescription("Next page")
         button.performClick()
         button.performClick()
 
@@ -345,3 +349,6 @@ class TeddInteractionSemanticsTest {
         assertEquals(0, taps, "A disabled button must not invoke its action")
     }
 }
+
+/** HIG 앱 전역 연타 차단 창(300ms)보다 넉넉한 대기 시간(마이크로초). */
+private const val HigClickGateWindowMicros: UInt = 350_000u
