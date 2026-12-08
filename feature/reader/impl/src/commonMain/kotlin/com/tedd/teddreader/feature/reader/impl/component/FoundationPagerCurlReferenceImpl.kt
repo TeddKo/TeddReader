@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -70,8 +71,10 @@ import com.tedd.teddreader.feature.reader.impl.autoScrollPageDelayMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -230,12 +233,17 @@ internal fun FoundationPagerCurlReferenceImpl(
             }
         }
 
+        val queuedTapDirections = remember { mutableListOf<FoundationReferenceCurlDirection>() }
+        val latestCanGoForward by rememberUpdatedState(canGoForward)
+        val latestCanGoBackward by rememberUpdatedState(canGoBackward)
+
         fun animateTap(
             direction: FoundationReferenceCurlDirection,
             animationDurationMillis: Int = FoundationReferenceTapDurationMillis,
             onFinished: () -> Unit = {},
         ) {
             animationJob?.cancel()
+            val renderedKeyAtStart = renderedPageKey
             animationJob = scope.launch {
                 val isThreeD = style == FoundationReferenceCurlStyle.ThreeDimensional
                 val geometryDirection = foundationReferenceCurlGeometryDirection(direction, isSpread)
@@ -271,13 +279,30 @@ internal fun FoundationPagerCurlReferenceImpl(
                         if (completed) {
                             complete(direction)
                         } else {
+                            queuedTapDirections.clear()
                             edge.snapTo(start)
                             pagerState.scrollToPage(FoundationReferenceCenterPage)
                         }
                         onFinished()
                     }
                 }
+                if (completed) {
+                    withTimeoutOrNull(FoundationReferenceTurnSettleTimeoutMillis) {
+                        snapshotFlow { renderedPageKey }.first { it != renderedKeyAtStart }
+                    }
+                    val queued = queuedTapDirections.removeFirstOrNull()
+                    val available = when (queued) {
+                        FoundationReferenceCurlDirection.Forward -> latestCanGoForward
+                        FoundationReferenceCurlDirection.Backward -> latestCanGoBackward
+                        null -> false
+                    }
+                    if (queued != null && available) animateTap(queued) else queuedTapDirections.clear()
+                }
             }
+        }
+
+        fun animateQueuedTap(direction: FoundationReferenceCurlDirection) {
+            if (animationJob?.isActive == true) queuedTapDirections.add(direction) else animateTap(direction)
         }
 
         LaunchedEffect(pageKey, pageStep, axis, leafSize, style) {
@@ -333,6 +358,7 @@ internal fun FoundationPagerCurlReferenceImpl(
                             canGoForward = canGoForward,
                             canGoBackward = canGoBackward,
                             onDragStart = {
+                                queuedTapDirections.clear()
                                 animationJob?.cancel()
                             },
                             onDragEdgeChange = { activeDrag = it },
@@ -350,7 +376,7 @@ internal fun FoundationPagerCurlReferenceImpl(
                     canGoForward = canGoForward,
                     canGoBackward = canGoBackward,
                     isAutoScrollEnabled = isAutoScrollEnabled,
-                    onPageTap = ::animateTap,
+                    onPageTap = ::animateQueuedTap,
                     onToggleControls = { latestOnToggleControls() },
                     onDoubleTap = onDoubleTap,
                 )
@@ -3227,3 +3253,9 @@ private val FoundationReferenceShadowRadius = 15.dp
  * 단위의 fold 그림자 변위; 호출부가 그 부호를 뒤집으므로 크기만 중요하다.
  */
 private val FoundationReferenceShadowOffsetX = (-5).dp
+
+/**
+ * 탭 turn이 끝난 뒤 새 페이지가 반영되기를 기다리는 최대 시간(ms). 페이지가 바뀌지 않는 끝 페이지 요청
+ * 같은 경우에도 대기 중인 탭이 영구히 멈추지 않도록 하는 상한이다.
+ */
+private const val FoundationReferenceTurnSettleTimeoutMillis = 400L

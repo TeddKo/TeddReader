@@ -58,11 +58,14 @@ import com.tedd.teddreader.feature.reader.impl.autoScrollLineDelayMillis
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -468,23 +471,27 @@ internal fun FoundationEffectPager(
     }
 
     /**
-     * 탭 turn이 진행되는 동안 도착한 탭을 순서대로 쌓아 두는 대기열. turn 진행 중에 같은 방향의
-     * `animateScrollToPage`를 다시 시작하면 직전 애니메이션이 취소된 채 같은 슬롯으로 되돌아가
-     * 페이지는 한 번만 넘어가고 애니메이션만 반복되므로, 안착과 가운데 복귀가 끝난 뒤 하나씩 꺼내 실행한다.
+     * 탭으로 요청된 turn을 도착 순서대로 하나씩 실행하는 대기열. turn 진행 중에 같은 방향의
+     * `animateScrollToPage`를 다시 시작하면 직전 애니메이션이 취소된 채 같은 슬롯으로 되돌아가 페이지는
+     * 한 번만 넘어가므로, 한 turn이 안착하고 가운데 복귀까지 끝난 뒤에 다음 탭을 꺼내 실행한다.
      */
-    val pendingTapActions = remember { mutableListOf<FoundationPagerTapAction>() }
-    val startTapTurn: (FoundationPagerTapAction) -> Unit = { action ->
-        coroutineScope.launch {
+    val tapQueue = remember { Channel<FoundationPagerTapAction>(Channel.UNLIMITED) }
+    val latestPreviousPage by rememberUpdatedState(previousPage)
+    val latestCanGoForward by rememberUpdatedState(canGoForward)
+    LaunchedEffect(pagerState) {
+        for (action in tapQueue) {
+            val isPrevious = action == FoundationPagerTapAction.Previous
+            if (if (isPrevious) latestPreviousPage == null else !latestCanGoForward) continue
+            val renderedKeyAtStart = renderedPageKey
             pagerState.animateScrollToPage(
-                page = if (action == FoundationPagerTapAction.Previous) FoundationPreviousPage else FoundationNextPage,
+                page = if (isPrevious) FoundationPreviousPage else FoundationNextPage,
                 animationSpec = settleAnimationSpec,
             )
+            withTimeoutOrNull(FoundationPagerTurnSettleTimeoutMillis) {
+                snapshotFlow { Triple(renderedPageKey, pagerState.currentPage, pagerState.isScrollInProgress) }
+                    .first { (key, page, inProgress) -> key != renderedKeyAtStart && page == FoundationCenterPage && !inProgress }
+            }
         }
-    }
-    LaunchedEffect(renderedPageKey) {
-        val action = pendingTapActions.removeFirstOrNull() ?: return@LaunchedEffect
-        val available = if (action == FoundationPagerTapAction.Previous) previousPage != null else canGoForward
-        if (available) startTapTurn(action) else pendingTapActions.clear()
     }
 
     val tapModifier = Modifier.pointerInput(axis, pagerState, isAutoScrollEnabled, onToggleControls, onDoubleTap, previousPage, nextPage, canRequestNextPage) {
@@ -504,10 +511,8 @@ internal fun FoundationEffectPager(
                     )
                     if (action == FoundationPagerTapAction.ToggleControls) {
                         onToggleControls()
-                    } else if (pagerState.isScrollInProgress || pagerState.currentPage != FoundationCenterPage) {
-                        pendingTapActions.add(action)
                     } else {
-                        startTapTurn(action)
+                        tapQueue.trySend(action)
                     }
                 }
             },
@@ -3504,6 +3509,12 @@ private const val FoundationNextTapZoneRatio = 0.75f
  * 아니라, 느낌을 위해 고른 애니메이션 지속 시간이라는 진짜 조정값이다.
  */
 private const val FoundationPagerSettleMillis = 220
+
+/**
+ * 탭 turn이 안착한 뒤 새 페이지가 반영되고 pager가 가운데로 돌아오기를 기다리는 최대 시간(ms). 페이지가
+ * 바뀌지 않는 경우에도 대기열이 영구히 멈추지 않도록 하는 상한이다.
+ */
+private const val FoundationPagerTurnSettleTimeoutMillis = 400L
 
 /**
  * [foundationGestureSide]에서 수동 드래그가 방향을 확정하기까지 turn 축을 따라 필요한
