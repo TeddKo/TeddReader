@@ -1,3 +1,5 @@
+<img src=".github/images/app-icon.png" width="128" alt="TeddReader app icon">
+
 # TeddReader
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white)
