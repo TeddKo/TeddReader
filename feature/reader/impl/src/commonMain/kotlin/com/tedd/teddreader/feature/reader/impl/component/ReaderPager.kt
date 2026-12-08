@@ -74,6 +74,7 @@ import kotlin.math.min
  *   쓰인다).
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤이 활성화된 동안 어떤 탭이든
  *   발생하면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 더블 탭 처리를 비활성화한다(visual/PDF
  *   모드의 확대에 쓰인다).
  * @param isAutoScrollEnabled 자동 스크롤이 현재 페이지 넘김을 구동하고 있는지 여부.
@@ -109,6 +110,7 @@ internal fun ReaderPager(
     onNextPage: () -> Unit,
     onPageSelected: (Int) -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     effectiveAutoScrollMode: AutoScrollMode,
@@ -138,6 +140,7 @@ internal fun ReaderPager(
                 onPageSelected = onPageSelected,
                 onNextPage = onNextPage,
                 onToggleControls = onToggleControls,
+                onSideTap = onSideTap,
                 onDoubleTap = onDoubleTap,
                 isAutoScrollEnabled = isAutoScrollEnabled,
                 autoScrollMode = effectiveAutoScrollMode,
@@ -171,6 +174,7 @@ internal fun ReaderPager(
                 onNextPage = onNextPage,
                 onPageSelected = onPageSelected,
                 onToggleControls = onToggleControls,
+                onSideTap = onSideTap,
                 onDoubleTap = onDoubleTap,
                 isAutoScrollEnabled = isAutoScrollEnabled,
                 autoScrollMode = effectiveAutoScrollMode,
@@ -206,6 +210,7 @@ internal fun ReaderPager(
                 onNextPage = onNextPage,
                 onPageSelected = onPageSelected,
                 onToggleControls = onToggleControls,
+                onSideTap = onSideTap,
                 onDoubleTap = onDoubleTap,
                 isAutoScrollEnabled = isAutoScrollEnabled,
                 autoScrollMode = effectiveAutoScrollMode,
@@ -257,7 +262,7 @@ internal fun ReaderPager(
                     onNextPage = onNextPage,
                 )
             }
-            .pointerInput(isAutoScrollEnabled, previousPage != null, canGoNext, onPreviousPage, onNextPage, onToggleControls, onDoubleTap) {
+            .pointerInput(isAutoScrollEnabled, previousPage != null, canGoNext, onPreviousPage, onNextPage, onToggleControls, onSideTap, onDoubleTap) {
                 detectTapGestures(
                     onDoubleTap = onDoubleTap,
                     onTap = { position ->
@@ -269,6 +274,7 @@ internal fun ReaderPager(
                             onPreviousPage = onPreviousPage,
                             onNextPage = onNextPage,
                             onToggleControls = onToggleControls,
+                            onSideTap = onSideTap,
                         )
                     },
                 )
@@ -328,6 +334,7 @@ internal fun ReaderPager(
  * @param onPageMoveRequestConsumed [pageMoveRequest]의 id와 함께, 그것이 처리된 뒤 호출된다.
  * @param onPageSelected 스크롤 뒤 리스트가 멈춰 선 페이지 앵커와 함께 호출된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나 자동 스크롤 도중이면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 리스트를 구동하고 있는지 여부.
  * @param autoScrollMode 따를 자동 스크롤 모드.
@@ -350,6 +357,7 @@ private fun ReaderScrollPager(
     onPageSelected: (Int) -> Unit,
     onNextPage: () -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     autoScrollMode: AutoScrollMode,
@@ -486,6 +494,7 @@ private fun ReaderScrollPager(
         canRequestNextPage,
         onNextPage,
         onToggleControls,
+        onSideTap,
         onDoubleTap,
         anchorCount,
     ) {
@@ -502,14 +511,17 @@ private fun ReaderScrollPager(
                     when {
                         primary < extent * PreviousTapZoneRatio -> {
                             if (currentIndex > 0) {
+                                onSideTap()
                                 coroutineScope.launch { listState.animateScrollToItem(currentIndex - 1) }
                             }
                         }
 
                         primary > extent * NextTapZoneRatio -> {
                             if (currentIndex < lastAnchorIndex) {
+                                onSideTap()
                                 coroutineScope.launch { listState.animateScrollToItem(currentIndex + 1) }
                             } else if (canRequestNextPage) {
+                                onSideTap()
                                 onNextPage()
                             }
                         }
@@ -669,11 +681,22 @@ private fun PointerInputScope.handleTap(
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit,
 ) {
     when {
         isAutoScrollEnabled -> onToggleControls()
-        position.x < size.width * PreviousTapZoneRatio -> if (canGoPrevious) onPreviousPage() else onToggleControls()
-        position.x > size.width * NextTapZoneRatio -> if (canGoNext) onNextPage() else onToggleControls()
+        position.x < size.width * PreviousTapZoneRatio -> if (canGoPrevious) {
+            onSideTap()
+            onPreviousPage()
+        } else {
+            onToggleControls()
+        }
+        position.x > size.width * NextTapZoneRatio -> if (canGoNext) {
+            onSideTap()
+            onNextPage()
+        } else {
+            onToggleControls()
+        }
         else -> onToggleControls()
     }
 }

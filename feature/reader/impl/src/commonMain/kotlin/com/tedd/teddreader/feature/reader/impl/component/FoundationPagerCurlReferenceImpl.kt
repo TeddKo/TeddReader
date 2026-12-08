@@ -116,6 +116,7 @@ import kotlin.math.sin
  * @param onNextPage 앞으로 가는 curl이 완료되면 호출된다.
  * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나 자동 스크롤 도중이면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 turn을 구동하고 있는지 여부.
  * @param autoScrollMode 따를 자동 스크롤 모드.
@@ -143,6 +144,7 @@ internal fun FoundationPagerCurlReferenceImpl(
     onNextPage: () -> Unit,
     onPageSelected: (Int) -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     autoScrollMode: AutoScrollMode,
@@ -166,6 +168,7 @@ internal fun FoundationPagerCurlReferenceImpl(
     val latestOnPreviousPage by rememberUpdatedState(onPreviousPage)
     val latestOnNextPage by rememberUpdatedState(onNextPage)
     val latestOnToggleControls by rememberUpdatedState(onToggleControls)
+    val latestOnSideTap by rememberUpdatedState(onSideTap)
     val density = LocalDensity.current
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -396,6 +399,7 @@ internal fun FoundationPagerCurlReferenceImpl(
                     isAutoScrollEnabled = isAutoScrollEnabled,
                     onPageTap = ::animateQueuedTap,
                     onToggleControls = { latestOnToggleControls() },
+                    onSideTap = { latestOnSideTap() },
                     onDoubleTap = onDoubleTap,
                 )
             }
@@ -1370,6 +1374,7 @@ private suspend fun PointerInputScope.detectFoundationReferenceCustomDragGesture
  *   토글한다.
  * @param onPageTap 탭으로 촉발된 페이지 turn을 애니메이션할 방향과 함께 호출된다.
  * @param onToggleControls 탭이 페이지를 넘기는 대신 리더의 컨트롤을 보이거나 숨겨야 할 때 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap Compose의 탭 감지기로 그대로 전달된다; null이면 더블 탭 처리를 비활성화한다.
  */
 private suspend fun PointerInputScope.detectFoundationReferenceCurlTaps(
@@ -1379,6 +1384,7 @@ private suspend fun PointerInputScope.detectFoundationReferenceCurlTaps(
     isAutoScrollEnabled: Boolean,
     onPageTap: (FoundationReferenceCurlDirection) -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit,
     onDoubleTap: ((Offset) -> Unit)?,
 ) {
     detectTapGestures(
@@ -1394,9 +1400,15 @@ private suspend fun PointerInputScope.detectFoundationReferenceCurlTaps(
                     isAutoScrollEnabled = isAutoScrollEnabled,
                 )
             ) {
-                FoundationReferenceCurlTapAction.Backward -> onPageTap(FoundationReferenceCurlDirection.Backward)
+                FoundationReferenceCurlTapAction.Backward -> {
+                    onSideTap()
+                    onPageTap(FoundationReferenceCurlDirection.Backward)
+                }
                 FoundationReferenceCurlTapAction.ToggleControls -> onToggleControls()
-                FoundationReferenceCurlTapAction.Forward -> onPageTap(FoundationReferenceCurlDirection.Forward)
+                FoundationReferenceCurlTapAction.Forward -> {
+                    onSideTap()
+                    onPageTap(FoundationReferenceCurlDirection.Forward)
+                }
             }
         },
     )

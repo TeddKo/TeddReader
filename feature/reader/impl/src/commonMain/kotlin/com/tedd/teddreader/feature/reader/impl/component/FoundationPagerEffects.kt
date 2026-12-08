@@ -187,6 +187,7 @@ private val PageAnimation.readsGestureState: Boolean
  * @param onNextPage 문서 끝 쪽으로의 turn이 안착하면 호출된다.
  * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤 도중이면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 turn을 구동하고 있는지 여부.
  * @param autoScrollMode 따를 자동 스크롤 모드.
@@ -216,6 +217,7 @@ internal fun FoundationEffectPager(
     onNextPage: () -> Unit,
     onPageSelected: (Int) -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     autoScrollMode: AutoScrollMode,
@@ -520,7 +522,7 @@ internal fun FoundationEffectPager(
         }
     }
 
-    val tapModifier = Modifier.pointerInput(axis, pagerState, isAutoScrollEnabled, onToggleControls, onDoubleTap, previousPage, nextPage, canRequestNextPage) {
+    val tapModifier = Modifier.pointerInput(axis, pagerState, isAutoScrollEnabled, onToggleControls, onSideTap, onDoubleTap, previousPage, nextPage, canRequestNextPage) {
         detectTapGestures(
             onDoubleTap = onDoubleTap,
             onTap = { position ->
@@ -538,6 +540,7 @@ internal fun FoundationEffectPager(
                     if (action == FoundationPagerTapAction.ToggleControls) {
                         onToggleControls()
                     } else {
+                        onSideTap()
                         val isPrevious = action == FoundationPagerTapAction.Previous
                         tapBurst.tap(
                             sign = if (isPrevious) -1 else 1,
@@ -699,6 +702,7 @@ internal fun FoundationEffectPager(
  * @param onNextPage 앞으로 가는 curl이 완료되면 호출된다.
  * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤 도중이면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 turn을 구동하고 있는지 여부.
  * @param autoScrollMode 따를 자동 스크롤 모드.
@@ -726,6 +730,7 @@ internal fun FoundationCurlPager(
     onNextPage: () -> Unit,
     onPageSelected: (Int) -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     autoScrollMode: AutoScrollMode,
@@ -752,6 +757,7 @@ internal fun FoundationCurlPager(
         onNextPage = onNextPage,
         onPageSelected = onPageSelected,
         onToggleControls = onToggleControls,
+        onSideTap = onSideTap,
         onDoubleTap = onDoubleTap,
         isAutoScrollEnabled = isAutoScrollEnabled,
         autoScrollMode = autoScrollMode,

@@ -578,6 +578,9 @@ private fun ReaderContent(
     var pdfPan by remember(uiState.documentUri, uiState.pageIndex.current) { mutableStateOf(Offset.Zero) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     val motion = teddReaderMotion()
+    val latestControlsVisible by rememberUpdatedState(uiState.isControlsVisible)
+    val latestOnToggleControls by rememberUpdatedState(onToggleControls)
+    val hideControlsOnSideTap = remember { { if (latestControlsVisible) latestOnToggleControls() } }
 
     // 로드된 퍼블리셔 패밀리는 일시적인 live/draw 활자 선택이 아니라 파일 집합에 묶어 둔다. 그러면 활자
     // 오버라이드가 퍼블리셔 활자 설정으로 다시 전환되더라도, 실제 패밀리가 준비되기 전에 대체 활자 측정
@@ -823,6 +826,7 @@ private fun ReaderContent(
                         onNextPage = moveNext,
                         onPageSelected = onGoToPage,
                         onToggleControls = onToggleControls,
+                        onSideTap = hideControlsOnSideTap,
                         onDoubleTap = if (uiState.isVisualMode) {
                             { position ->
                                 if (uiState.autoScrollConfig.enabled) onAutoScrollEnabledChange(false)
