@@ -41,6 +41,28 @@ class ReaderPageUiMapperTest {
     }
 
     @Test
+    fun facingMountsBurstPreviewPagesOutsideMountWindow() {
+        val windows = (0 until 12).map { page ->
+            PageWindow(PageIndex(page, 12), ReaderLocation.TextOffset(page.toLong()), "p$page", TextRange(page.toLong(), page + 1L))
+        }
+        val facing = readerPageFacingUi(
+            ReaderPageUiContext(
+                pageIndex = PageIndex(0, 12),
+                documentUri = null,
+                isPdfMode = false,
+                paginated = PaginatedDocument(windows),
+                embeddedImages = emptyMap(),
+                embeddedFontFiles = emptyMap(),
+                failedEmbeddedImageHrefs = emptySet(),
+                failedEmbeddedFontHrefs = emptySet(),
+                extraSlotPages = setOf(8, 9),
+            ),
+        )
+        assertEquals(listOf(0, 1, 2, 3, 8, 9), facing.slots.map { it.page })
+        assertEquals("p9", facing.slots.last().text)
+    }
+
+    @Test
     fun pageUiFiltersEmbeddedFontsToTheCurrentPage() {
         val block = ReaderBlock(
             kind = ReaderBlockKind.PARAGRAPH,

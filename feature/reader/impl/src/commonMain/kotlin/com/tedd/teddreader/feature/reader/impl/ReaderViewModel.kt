@@ -146,6 +146,9 @@ class ReaderViewModel(
      */
     private var anchorOffset: Long? = null
 
+    /** 연속 탭 누적분 방출 애니메이션이 이웃 슬롯으로 드러낼 페이지들로, [pagerMountWindow] 밖이어도 슬롯에 실린다. */
+    private var burstPreviewPages: Set<Int> = emptySet()
+
     /**
      * 페이지 나누기와 페이지 레이아웃 저장이 키로 삼는 viewport — sp가 아니라 pane의 실제 픽셀
      * 박스. [loadOpenState]가 저장된 레이아웃의 viewport를 채택할 때, 그리고 [updatePageBreaker]가
@@ -1454,6 +1457,7 @@ class ReaderViewModel(
         embeddedFontFiles = embeddedFontFiles,
         failedEmbeddedImageHrefs = failedEmbeddedImageHrefs,
         failedEmbeddedFontHrefs = failedEmbeddedFontHrefs,
+        extraSlotPages = burstPreviewPages,
     )
 
     /**
@@ -1505,7 +1509,28 @@ class ReaderViewModel(
         moveToPageInternal(page)
     }
 
+    /**
+     * 연속 탭 누적분 방출 애니메이션이 이웃 슬롯으로 드러낼 [pages]의 콘텐츠를, 현재 페이지의
+     * [pagerMountWindow] 밖이어도 [pageSlots]에 싣고 해당 섹션 블록 스타일링까지 데운 뒤 돌아온다.
+     * 실제 이동([moveToPage])이 일어나면 목록은 비워진다. visual 문서는 슬롯 콘텐츠를 쓰지 않으므로 아무 일도 하지
+     * 않는다.
+     *
+     * @param pages 방출 목표 페이지부터 한 번의 turn이 드러내는 pane 수만큼의 인덱스 범위.
+     */
+    suspend fun prepareBurstPages(pages: IntRange) {
+        val documentId = currentDocumentId ?: return
+        if (_uiState.value.isVisualMode) return
+        burstPreviewPages = pages.filterTo(linkedSetOf()) { it in 0 until _uiState.value.pageIndex.total }
+        republishSurroundingPages()
+        val sections = paginated.sectionIndexesFor(pages)
+        if (sections.isNotEmpty()) {
+            documentRepository.warmSectionBlocks(documentId, sections)
+            republishSurroundingPages()
+        }
+    }
+
     private fun moveToPageInternal(page: Int) {
+        burstPreviewPages = emptySet()
         val state = _uiState.value
         val total = state.pageIndex.total
         if (total <= 0) return

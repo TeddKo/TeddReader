@@ -62,7 +62,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -183,7 +185,11 @@ private val PageAnimation.readsGestureState: Boolean
  *   곳이 없다고 확인된 뒤 호출된다.
  * @param onPreviousPage 문서 시작 쪽으로의 turn이 안착하면 호출된다.
  * @param onNextPage 문서 끝 쪽으로의 turn이 안착하면 호출된다.
+ * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
+ * @param onPrepareBurstPages 연속 탭 누적분의 목표 페이지들이 이웃 슬롯으로 렌더링될 수 있도록, 방출 애니메이션을
+ *   시작하기 전에 호출되어 그 페이지들의 콘텐츠 준비가 끝날 때까지 중단된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤 도중이면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 turn을 구동하고 있는지 여부.
  * @param autoScrollMode 따를 자동 스크롤 모드.
@@ -211,7 +217,10 @@ internal fun FoundationEffectPager(
     onPageMoveRequestConsumed: (Int) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
+    onPageSelected: (Int) -> Unit,
+    onPrepareBurstPages: suspend (IntRange) -> Unit = {},
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     autoScrollMode: AutoScrollMode,
@@ -242,8 +251,19 @@ internal fun FoundationEffectPager(
         tween<Float>(FoundationPagerSettleMillis, easing = FastOutSlowInEasing)
     }
     var renderedPageKey by remember { mutableStateOf(pageKey) }
-    val previousPage = readerPagerAdjacentPage(renderedPageKey, pageCount, pageStep, -1)
-    val nextPage = readerPagerAdjacentPage(renderedPageKey, pageCount, pageStep, 1)
+    var burstTarget by remember { mutableStateOf<Int?>(null) }
+    val previousPage = readerPagerBurstAdjacentPage(
+        renderedPageKey,
+        readerPagerAdjacentPage(renderedPageKey, pageCount, pageStep, -1),
+        -1,
+        burstTarget,
+    )
+    val nextPage = readerPagerBurstAdjacentPage(
+        renderedPageKey,
+        readerPagerAdjacentPage(renderedPageKey, pageCount, pageStep, 1),
+        1,
+        burstTarget,
+    )
     val canGoForward = readerPagerCanAdvanceForward(nextPage != null, canRequestNextPage)
     val pageFlipLayout = foundationPageFlipLayout(pageStep = pageStep, paneCount = paneCount)
     var isManualDragInProgress by remember { mutableStateOf(false) }
@@ -285,6 +305,7 @@ internal fun FoundationEffectPager(
             pagerState.requestScrollToPage(FoundationCenterPage)
         }
         renderedPageKey = pageKey
+        burstTarget = null
     }
     LaunchedEffect(isAutoScrollEnabled) {
         if (isAutoScrollEnabled) {
@@ -305,6 +326,17 @@ internal fun FoundationEffectPager(
     }
     val latestOnPreviousPage by rememberUpdatedState(onPreviousPage)
     val latestOnNextPage by rememberUpdatedState(onNextPage)
+    /**
+     * 탭 연속 입력의 누산기와 누적분 방출 turn의 작업. 모든 탭은 [tapBurst]에 횟수로만 합산되고, 입력이
+     * 멈춘 뒤 한 번의 turn으로 방출된다.
+     */
+    val tapBurst = remember { ReaderTapBurst(coroutineScope) }
+    val tapTurnJob = remember { arrayOfNulls<Job>(1) }
+    val latestPageKey by rememberUpdatedState(pageKey)
+    val latestPageCount by rememberUpdatedState(pageCount)
+    val latestPageStep by rememberUpdatedState(pageStep)
+    val latestOnPageSelected by rememberUpdatedState(onPageSelected)
+    val latestOnPrepareBurstPages by rememberUpdatedState(onPrepareBurstPages)
     val latestOnMovieTransitionProgressChanged by rememberUpdatedState(onMovieTransitionProgressChanged)
     LaunchedEffect(pagerState, pageKey, renderedPageKey, pageCount, pageStep, isManualDragInProgress) {
         if (pageKey != renderedPageKey) return@LaunchedEffect
@@ -313,6 +345,11 @@ internal fun FoundationEffectPager(
             .map { (page, _, _) -> page }
             .distinctUntilChanged()
             .collect { page ->
+                val target = burstTarget
+                if (target != null && page != FoundationCenterPage) {
+                    latestOnPageSelected(target)
+                    return@collect
+                }
                 when (page) {
                     FoundationPreviousPage -> {
                         if (previousPage != null) {
@@ -435,6 +472,9 @@ internal fun FoundationEffectPager(
                 dragGeneration[0]++
                 settleJob[0]?.cancel()
                 settleJob[0] = null
+                tapBurst.clear()
+                tapTurnJob[0]?.cancel()
+                burstTarget = null
                 isManualDragInProgress = true
                 manualDragDistancePx[0] = 0f
             },
@@ -467,7 +507,31 @@ internal fun FoundationEffectPager(
         )
     }
 
-    val tapModifier = Modifier.pointerInput(axis, pagerState, isAutoScrollEnabled, onToggleControls, onDoubleTap, previousPage, nextPage, canRequestNextPage) {
+    val awaitTapTurnIdle: suspend () -> Unit = {
+        tapTurnJob[0]?.join()
+        withTimeoutOrNull(FoundationPagerTurnSettleTimeoutMillis) {
+            snapshotFlow { pagerState.currentPage == FoundationCenterPage && !pagerState.isScrollInProgress }
+                .first { it }
+        }
+    }
+    val flushTapBurst: (Int) -> Unit = { count ->
+        readerPagerTapBurstTarget(latestPageKey, latestPageCount, latestPageStep, count)?.let { target ->
+            tapTurnJob[0] = coroutineScope.launch {
+                if (abs(count) > 1) {
+                    withTimeoutOrNull(ReaderPagerBurstPrepareTimeoutMillis) {
+                        latestOnPrepareBurstPages(target until target + latestPageStep)
+                    }
+                    burstTarget = target
+                }
+                pagerState.animateScrollToPage(
+                    page = if (count < 0) FoundationPreviousPage else FoundationNextPage,
+                    animationSpec = settleAnimationSpec,
+                )
+            }
+        }
+    }
+
+    val tapModifier = Modifier.pointerInput(axis, pagerState, isAutoScrollEnabled, onToggleControls, onSideTap, onDoubleTap, previousPage, nextPage, canRequestNextPage) {
         detectTapGestures(
             onDoubleTap = onDoubleTap,
             onTap = { position ->
@@ -476,29 +540,22 @@ internal fun FoundationEffectPager(
                 } else {
                     val primary = if (axis == FoundationPagerAxis.Horizontal) position.x else position.y
                     val extent = if (axis == FoundationPagerAxis.Horizontal) size.width else size.height
-                    when (
-                        foundationPagerTapAction(
-                            primary = primary,
-                            extent = extent,
-                            hasPreviousPage = previousPage != null,
-                            hasNextPage = canGoForward,
+                    val action = foundationPagerTapAction(
+                        primary = primary,
+                        extent = extent,
+                        hasPreviousPage = previousPage != null,
+                        hasNextPage = canGoForward,
+                    )
+                    if (action == FoundationPagerTapAction.ToggleControls) {
+                        onToggleControls()
+                    } else {
+                        onSideTap()
+                        val isPrevious = action == FoundationPagerTapAction.Previous
+                        tapBurst.tap(
+                            sign = if (isPrevious) -1 else 1,
+                            awaitIdle = awaitTapTurnIdle,
+                            flush = flushTapBurst,
                         )
-                    ) {
-                        FoundationPagerTapAction.Previous -> coroutineScope.launch {
-                            pagerState.animateScrollToPage(
-                                page = FoundationPreviousPage,
-                                animationSpec = settleAnimationSpec,
-                            )
-                        }
-
-                        FoundationPagerTapAction.Next -> coroutineScope.launch {
-                            pagerState.animateScrollToPage(
-                                page = FoundationNextPage,
-                                animationSpec = settleAnimationSpec,
-                            )
-                        }
-
-                        FoundationPagerTapAction.ToggleControls -> onToggleControls()
                     }
                 }
             },
@@ -596,11 +653,16 @@ internal fun FoundationEffectPager(
             },
             documentPage = readerPagerDisplayedPage(
                 currentPage = renderedPageKey,
-                adjacentPage = readerPagerAdjacentPage(
+                adjacentPage = readerPagerBurstAdjacentPage(
                     renderedPageKey,
-                    pageCount,
-                    pageStep,
+                    readerPagerAdjacentPage(
+                        renderedPageKey,
+                        pageCount,
+                        pageStep,
+                        pagerPage - FoundationCenterPage,
+                    ),
                     pagerPage - FoundationCenterPage,
+                    burstTarget,
                 ),
                 pageOffset = pagerPage - FoundationCenterPage,
                 canRequestNextPage = canRequestNextPage,
@@ -647,7 +709,11 @@ internal fun FoundationEffectPager(
  *   곳이 없다고 확인된 뒤 호출된다.
  * @param onPreviousPage 뒤로 가는 curl이 완료되면 호출된다.
  * @param onNextPage 앞으로 가는 curl이 완료되면 호출된다.
+ * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
+ * @param onPrepareBurstPages 연속 탭 누적분의 목표 페이지들이 이웃 슬롯으로 렌더링될 수 있도록, 방출 애니메이션을
+ *   시작하기 전에 호출되어 그 페이지들의 콘텐츠 준비가 끝날 때까지 중단된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤 도중이면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 turn을 구동하고 있는지 여부.
  * @param autoScrollMode 따를 자동 스크롤 모드.
@@ -673,7 +739,10 @@ internal fun FoundationCurlPager(
     onPageMoveRequestConsumed: (Int) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
+    onPageSelected: (Int) -> Unit,
+    onPrepareBurstPages: suspend (IntRange) -> Unit = {},
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     autoScrollMode: AutoScrollMode,
@@ -698,7 +767,10 @@ internal fun FoundationCurlPager(
         onPageMoveRequestConsumed = onPageMoveRequestConsumed,
         onPreviousPage = onPreviousPage,
         onNextPage = onNextPage,
+        onPageSelected = onPageSelected,
+        onPrepareBurstPages = onPrepareBurstPages,
         onToggleControls = onToggleControls,
+        onSideTap = onSideTap,
         onDoubleTap = onDoubleTap,
         isAutoScrollEnabled = isAutoScrollEnabled,
         autoScrollMode = autoScrollMode,
@@ -3495,6 +3567,12 @@ private const val FoundationNextTapZoneRatio = 0.75f
  * 아니라, 느낌을 위해 고른 애니메이션 지속 시간이라는 진짜 조정값이다.
  */
 private const val FoundationPagerSettleMillis = 220
+
+/**
+ * 탭 turn이 안착한 뒤 새 페이지가 반영되고 pager가 가운데로 돌아오기를 기다리는 최대 시간(ms). 페이지가
+ * 바뀌지 않는 경우에도 대기열이 영구히 멈추지 않도록 하는 상한이다.
+ */
+private const val FoundationPagerTurnSettleTimeoutMillis = 400L
 
 /**
  * [foundationGestureSide]에서 수동 드래그가 방향을 확정하기까지 turn 축을 따라 필요한

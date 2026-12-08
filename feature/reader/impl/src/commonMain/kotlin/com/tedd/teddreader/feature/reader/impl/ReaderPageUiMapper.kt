@@ -23,6 +23,7 @@ internal data class ReaderPageUiContext(
     val embeddedFontFiles: Map<String, String>,
     val failedEmbeddedImageHrefs: Set<String>,
     val failedEmbeddedFontHrefs: Set<String>,
+    val extraSlotPages: Set<Int> = emptySet(),
 )
 
 internal data class ReaderPageFacingUi(
@@ -45,7 +46,8 @@ internal fun readerPageFacingUi(context: ReaderPageUiContext): ReaderPageFacingU
         previous = readerPageUi(currentPage - 1, context),
         current = currentReaderPageUi(context),
         next = readerPageUi(currentPage + 1, context),
-        slots = pagerMountWindow(currentPage).mapNotNull { page -> readerPageUi(page, context) }.toImmutableList(),
+        slots = (pagerMountWindow(currentPage) + context.extraSlotPages).distinct()
+            .mapNotNull { page -> readerPageUi(page, context) }.toImmutableList(),
     )
 }
 

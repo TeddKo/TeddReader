@@ -35,6 +35,8 @@ import com.tedd.teddreader.core.common.model.PageAnimation
 import com.tedd.teddreader.core.common.model.PageTurnMode
 import com.tedd.teddreader.feature.reader.impl.autoScrollDistancePx
 import com.tedd.teddreader.feature.reader.impl.autoScrollLineDelayMillis
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -70,8 +72,11 @@ import kotlin.math.min
  * @param onNextPage 문서 끝 쪽으로 한 걸음 이동하기 위해 호출된다.
  * @param onPageSelected 직접 선택된 페이지 인덱스와 함께 호출된다([ReaderScrollPager]의 앵커 보고에
  *   쓰인다).
+ * @param onPrepareBurstPages 연속 탭 누적분의 목표 페이지들이 이웃 슬롯으로 렌더링될 수 있도록, 방출 애니메이션을
+ *   시작하기 전에 호출되어 그 페이지들의 콘텐츠 준비가 끝날 때까지 중단된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤이 활성화된 동안 어떤 탭이든
  *   발생하면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 더블 탭 처리를 비활성화한다(visual/PDF
  *   모드의 확대에 쓰인다).
  * @param isAutoScrollEnabled 자동 스크롤이 현재 페이지 넘김을 구동하고 있는지 여부.
@@ -106,7 +111,9 @@ internal fun ReaderPager(
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     onPageSelected: (Int) -> Unit,
+    onPrepareBurstPages: suspend (IntRange) -> Unit = {},
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     effectiveAutoScrollMode: AutoScrollMode,
@@ -136,6 +143,7 @@ internal fun ReaderPager(
                 onPageSelected = onPageSelected,
                 onNextPage = onNextPage,
                 onToggleControls = onToggleControls,
+                onSideTap = onSideTap,
                 onDoubleTap = onDoubleTap,
                 isAutoScrollEnabled = isAutoScrollEnabled,
                 autoScrollMode = effectiveAutoScrollMode,
@@ -167,7 +175,10 @@ internal fun ReaderPager(
                 onPageMoveRequestConsumed = onPageMoveRequestConsumed,
                 onPreviousPage = onPreviousPage,
                 onNextPage = onNextPage,
+                onPageSelected = onPageSelected,
+                onPrepareBurstPages = onPrepareBurstPages,
                 onToggleControls = onToggleControls,
+                onSideTap = onSideTap,
                 onDoubleTap = onDoubleTap,
                 isAutoScrollEnabled = isAutoScrollEnabled,
                 autoScrollMode = effectiveAutoScrollMode,
@@ -201,7 +212,10 @@ internal fun ReaderPager(
                 onPageMoveRequestConsumed = onPageMoveRequestConsumed,
                 onPreviousPage = onPreviousPage,
                 onNextPage = onNextPage,
+                onPageSelected = onPageSelected,
+                onPrepareBurstPages = onPrepareBurstPages,
                 onToggleControls = onToggleControls,
+                onSideTap = onSideTap,
                 onDoubleTap = onDoubleTap,
                 isAutoScrollEnabled = isAutoScrollEnabled,
                 autoScrollMode = effectiveAutoScrollMode,
@@ -253,7 +267,7 @@ internal fun ReaderPager(
                     onNextPage = onNextPage,
                 )
             }
-            .pointerInput(isAutoScrollEnabled, previousPage != null, canGoNext, onPreviousPage, onNextPage, onToggleControls, onDoubleTap) {
+            .pointerInput(isAutoScrollEnabled, previousPage != null, canGoNext, onPreviousPage, onNextPage, onToggleControls, onSideTap, onDoubleTap) {
                 detectTapGestures(
                     onDoubleTap = onDoubleTap,
                     onTap = { position ->
@@ -265,6 +279,7 @@ internal fun ReaderPager(
                             onPreviousPage = onPreviousPage,
                             onNextPage = onNextPage,
                             onToggleControls = onToggleControls,
+                            onSideTap = onSideTap,
                         )
                     },
                 )
@@ -324,6 +339,7 @@ internal fun ReaderPager(
  * @param onPageMoveRequestConsumed [pageMoveRequest]의 id와 함께, 그것이 처리된 뒤 호출된다.
  * @param onPageSelected 스크롤 뒤 리스트가 멈춰 선 페이지 앵커와 함께 호출된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나 자동 스크롤 도중이면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 리스트를 구동하고 있는지 여부.
  * @param autoScrollMode 따를 자동 스크롤 모드.
@@ -346,6 +362,7 @@ private fun ReaderScrollPager(
     onPageSelected: (Int) -> Unit,
     onNextPage: () -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     autoScrollMode: AutoScrollMode,
@@ -482,6 +499,7 @@ private fun ReaderScrollPager(
         canRequestNextPage,
         onNextPage,
         onToggleControls,
+        onSideTap,
         onDoubleTap,
         anchorCount,
     ) {
@@ -498,14 +516,17 @@ private fun ReaderScrollPager(
                     when {
                         primary < extent * PreviousTapZoneRatio -> {
                             if (currentIndex > 0) {
+                                onSideTap()
                                 coroutineScope.launch { listState.animateScrollToItem(currentIndex - 1) }
                             }
                         }
 
                         primary > extent * NextTapZoneRatio -> {
                             if (currentIndex < lastAnchorIndex) {
+                                onSideTap()
                                 coroutineScope.launch { listState.animateScrollToItem(currentIndex + 1) }
                             } else if (canRequestNextPage) {
+                                onSideTap()
                                 onNextPage()
                             }
                         }
@@ -665,11 +686,22 @@ private fun PointerInputScope.handleTap(
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit,
 ) {
     when {
         isAutoScrollEnabled -> onToggleControls()
-        position.x < size.width * PreviousTapZoneRatio -> if (canGoPrevious) onPreviousPage() else onToggleControls()
-        position.x > size.width * NextTapZoneRatio -> if (canGoNext) onNextPage() else onToggleControls()
+        position.x < size.width * PreviousTapZoneRatio -> if (canGoPrevious) {
+            onSideTap()
+            onPreviousPage()
+        } else {
+            onToggleControls()
+        }
+        position.x > size.width * NextTapZoneRatio -> if (canGoNext) {
+            onSideTap()
+            onNextPage()
+        } else {
+            onToggleControls()
+        }
         else -> onToggleControls()
     }
 }
@@ -753,6 +785,93 @@ internal fun readerPagerRequestedPage(
     pageStep: Int,
     movement: ReaderPageMovement,
 ): Int? = readerPagerAdjacentPage(currentPage, pageCount, pageStep, movement.pageOffset)
+
+/**
+ * 연속 탭으로 누적된 순이동 횟수를 한 번에 이동할 목표 페이지로 환산한다. 앞으로는 문서 끝을 넘지 않는
+ * 마지막 spread 앵커까지, 뒤로는 첫 페이지까지로 제한되어 이동 결과가 항상 문서 범위 안에 있다.
+ *
+ * @param currentPage 이동을 시작할 페이지.
+ * @param pageCount 지금까지 알려진 전체 페이지 수.
+ * @param pageStep 탭 한 번이 몇 페이지를 아우르는지.
+ * @param netTaps 앞쪽 탭을 +1, 뒤쪽 탭을 -1로 합산한 순이동 횟수.
+ * @return 목표 페이지 인덱스, 또는 이동할 곳이 없으면 null.
+ */
+internal fun readerPagerTapBurstTarget(
+    currentPage: Int,
+    pageCount: Int,
+    pageStep: Int,
+    netTaps: Int,
+): Int? {
+    if (netTaps == 0 || pageCount <= 0 || currentPage !in 0 until pageCount) return null
+    val step = pageStep.coerceAtLeast(1)
+    val target = if (netTaps < 0) {
+        (currentPage + netTaps * step).coerceAtLeast(0)
+    } else {
+        currentPage + min(netTaps, (pageCount - 1 - currentPage) / step) * step
+    }
+    return target.takeIf { it != currentPage }
+}
+
+/**
+ * 연속 탭 누적분을 애니메이션과 함께 방출하는 동안, turn이 드러내는 이웃 슬롯의 페이지를 목표 페이지로 바꿔 준다.
+ * 목표 방향의 이웃 슬롯만 대체하고 반대쪽 슬롯과 가운데 슬롯은 원래 값을 그대로 쓴다.
+ *
+ * @param currentPage 현재 렌더링 중인 페이지.
+ * @param adjacentPage 슬롯의 원래 이웃 페이지.
+ * @param pageOffset 슬롯의 상대 위치로, 앞쪽은 양수이고 뒤쪽은 음수이며 가운데는 0.
+ * @param burstTarget 누적분 방출의 목표 페이지, 방출 중이 아니면 null.
+ * @return 슬롯이 보여 줄 페이지 인덱스, 또는 보여 줄 페이지가 없으면 null.
+ */
+internal fun readerPagerBurstAdjacentPage(
+    currentPage: Int,
+    adjacentPage: Int?,
+    pageOffset: Int,
+    burstTarget: Int?,
+): Int? = if (burstTarget != null && pageOffset != 0 && (burstTarget > currentPage) == (pageOffset > 0)) {
+    burstTarget
+} else {
+    adjacentPage
+}
+
+/**
+ * 연속 탭을 방향별 순횟수로만 합산해 두었다가, 마지막 탭 뒤 [ReaderTapBurstQuietMillis]가 지나고
+ * 진행 중이던 turn까지 끝나면 누적분을 한 번에 넘겨 주는 누산기. 모든 탭은 즉시 turn을 시작하지 않고
+ * 숫자로만 쌓이므로, 진행 중인 turn을 새 탭이 취소해 완료 콜백이 사라지는 일이 없다.
+ *
+ * @param scope 대기 코루틴을 실행할 범위.
+ */
+internal class ReaderTapBurst(private val scope: CoroutineScope) {
+    private var net = 0
+    private var job: Job? = null
+
+    /**
+     * 탭 하나를 합산하고 대기 시간을 처음부터 다시 잰다.
+     *
+     * @param sign 앞쪽 탭이면 +1, 뒤쪽 탭이면 -1.
+     * @param awaitIdle 진행 중인 turn이 끝나고 페이지가 반영될 때까지 기다리는 함수.
+     * @param flush 순이동 횟수가 0이 아닐 때 한 번 호출된다.
+     */
+    fun tap(sign: Int, awaitIdle: suspend () -> Unit, flush: (Int) -> Unit) {
+        net += sign
+        job?.cancel()
+        job = scope.launch {
+            delay(ReaderTapBurstQuietMillis)
+            awaitIdle()
+            val count = net
+            net = 0
+            if (count != 0) flush(count)
+        }
+    }
+
+    /** 누적분과 대기 중인 전달을 버린다. */
+    fun clear() {
+        net = 0
+        job?.cancel()
+    }
+}
+
+/** 마지막 탭 뒤 연속 탭이 끝난 것으로 보는 무입력 시간(ms). */
+private const val ReaderTapBurstQuietMillis = 200L
 
 
 internal fun readerPagerCanAdvanceForward(
@@ -859,3 +978,6 @@ private const val PreviousTapZoneRatio = 0.28f
 
 /** pager 전체 길이 중, 시작 가장자리로부터 이 비율을 넘어서면 [handleTap]이 탭을 "다음"으로 취급한다. */
 private const val NextTapZoneRatio = 0.72f
+
+/** 연속 탭 누적분 목표 페이지의 콘텐츠 준비를 기다리는 최대 시간(ms). 넘기면 준비된 만큼만으로 애니메이션을 시작한다. */
+internal const val ReaderPagerBurstPrepareTimeoutMillis = 500L

@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -70,8 +71,10 @@ import com.tedd.teddreader.feature.reader.impl.autoScrollPageDelayMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -111,7 +114,11 @@ import kotlin.math.sin
  *   없다고 확인된 뒤 호출된다.
  * @param onPreviousPage 뒤로 가는 curl이 완료되면 호출된다.
  * @param onNextPage 앞으로 가는 curl이 완료되면 호출된다.
+ * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
+ * @param onPrepareBurstPages 연속 탭 누적분의 목표 페이지들이 이웃 슬롯으로 렌더링될 수 있도록, 방출 애니메이션을
+ *   시작하기 전에 호출되어 그 페이지들의 콘텐츠 준비가 끝날 때까지 중단된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나 자동 스크롤 도중이면 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 turn을 구동하고 있는지 여부.
  * @param autoScrollMode 따를 자동 스크롤 모드.
@@ -137,7 +144,10 @@ internal fun FoundationPagerCurlReferenceImpl(
     onPageMoveRequestConsumed: (Int) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
+    onPageSelected: (Int) -> Unit,
+    onPrepareBurstPages: suspend (IntRange) -> Unit = {},
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
     autoScrollMode: AutoScrollMode,
@@ -161,6 +171,7 @@ internal fun FoundationPagerCurlReferenceImpl(
     val latestOnPreviousPage by rememberUpdatedState(onPreviousPage)
     val latestOnNextPage by rememberUpdatedState(onNextPage)
     val latestOnToggleControls by rememberUpdatedState(onToggleControls)
+    val latestOnSideTap by rememberUpdatedState(onSideTap)
     val density = LocalDensity.current
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -200,6 +211,7 @@ internal fun FoundationPagerCurlReferenceImpl(
             )
         }
         var renderedPageKey by remember { mutableStateOf(pageKey) }
+        var burstTarget by remember { mutableStateOf<Int?>(null) }
         var animationJob by remember(axis, leafSize, style) { mutableStateOf<Job?>(null) }
         var activeDrag by remember(axis, leafSize, style) {
             mutableStateOf<FoundationReferenceActiveDrag?>(null)
@@ -230,13 +242,28 @@ internal fun FoundationPagerCurlReferenceImpl(
             }
         }
 
+        val tapBurst = remember { ReaderTapBurst(scope) }
+        val latestPageKey by rememberUpdatedState(pageKey)
+        val latestPageCount by rememberUpdatedState(pageCount)
+        val latestPageStep by rememberUpdatedState(pageStep)
+        val latestOnPageSelected by rememberUpdatedState(onPageSelected)
+        val latestOnPrepareBurstPages by rememberUpdatedState(onPrepareBurstPages)
+
         fun animateTap(
             direction: FoundationReferenceCurlDirection,
             animationDurationMillis: Int = FoundationReferenceTapDurationMillis,
+            targetPage: Int? = null,
             onFinished: () -> Unit = {},
         ) {
             animationJob?.cancel()
+            val renderedKeyAtStart = renderedPageKey
             animationJob = scope.launch {
+                if (targetPage != null) {
+                    withTimeoutOrNull(ReaderPagerBurstPrepareTimeoutMillis) {
+                        latestOnPrepareBurstPages(targetPage until targetPage + latestPageStep)
+                    }
+                }
+                burstTarget = targetPage
                 val isThreeD = style == FoundationReferenceCurlStyle.ThreeDimensional
                 val geometryDirection = foundationReferenceCurlGeometryDirection(direction, isSpread)
                 val edge = if (direction == FoundationReferenceCurlDirection.Forward) forwardEdge else backwardEdge
@@ -269,20 +296,47 @@ internal fun FoundationPagerCurlReferenceImpl(
                 } finally {
                     withContext(NonCancellable) {
                         if (completed) {
-                            complete(direction)
+                            if (targetPage != null) latestOnPageSelected(targetPage) else complete(direction)
                         } else {
+                            tapBurst.clear()
+                            if (targetPage != null) burstTarget = null
                             edge.snapTo(start)
                             pagerState.scrollToPage(FoundationReferenceCenterPage)
                         }
                         onFinished()
                     }
                 }
+                if (completed) {
+                    withTimeoutOrNull(FoundationReferenceTurnSettleTimeoutMillis) {
+                        snapshotFlow { renderedPageKey }.first { it != renderedKeyAtStart }
+                    }
+                }
             }
+        }
+
+        fun animateQueuedTap(direction: FoundationReferenceCurlDirection) {
+            tapBurst.tap(
+                sign = if (direction == FoundationReferenceCurlDirection.Forward) 1 else -1,
+                awaitIdle = { animationJob?.join() },
+                flush = { count ->
+                    readerPagerTapBurstTarget(latestPageKey, latestPageCount, latestPageStep, count)?.let { target ->
+                        animateTap(
+                            direction = if (count > 0) {
+                                FoundationReferenceCurlDirection.Forward
+                            } else {
+                                FoundationReferenceCurlDirection.Backward
+                            },
+                            targetPage = target.takeIf { abs(count) > 1 },
+                        )
+                    }
+                },
+            )
         }
 
         LaunchedEffect(pageKey, pageStep, axis, leafSize, style) {
             reset()
             renderedPageKey = pageKey
+            burstTarget = null
         }
 
         LaunchedEffect(pageMoveRequest?.id) {
@@ -333,6 +387,8 @@ internal fun FoundationPagerCurlReferenceImpl(
                             canGoForward = canGoForward,
                             canGoBackward = canGoBackward,
                             onDragStart = {
+                                tapBurst.clear()
+                                burstTarget = null
                                 animationJob?.cancel()
                             },
                             onDragEdgeChange = { activeDrag = it },
@@ -350,8 +406,9 @@ internal fun FoundationPagerCurlReferenceImpl(
                     canGoForward = canGoForward,
                     canGoBackward = canGoBackward,
                     isAutoScrollEnabled = isAutoScrollEnabled,
-                    onPageTap = ::animateTap,
+                    onPageTap = ::animateQueuedTap,
                     onToggleControls = { latestOnToggleControls() },
+                    onSideTap = { latestOnSideTap() },
                     onDoubleTap = onDoubleTap,
                 )
             }
@@ -364,7 +421,12 @@ internal fun FoundationPagerCurlReferenceImpl(
             val pageOffset = pagerPage - FoundationReferenceCenterPage
             val documentPage = readerPagerDisplayedPage(
                 currentPage = pageKey,
-                adjacentPage = readerPagerAdjacentPage(pageKey, pageCount, pageStep, pageOffset),
+                adjacentPage = readerPagerBurstAdjacentPage(
+                    currentPage = pageKey,
+                    adjacentPage = readerPagerAdjacentPage(pageKey, pageCount, pageStep, pageOffset),
+                    pageOffset = pageOffset,
+                    burstTarget = burstTarget,
+                ),
                 pageOffset = pageOffset,
                 canRequestNextPage = canRequestNextPage,
             )
@@ -424,7 +486,7 @@ internal fun FoundationPagerCurlReferenceImpl(
                 ) == rightEdge,
             )
             val backPage = if (!isSpread && hasLeaf) {
-                foundationReferenceSinglePaneBackPage(
+                burstTarget?.takeIf { pageOffset == 0 && it > pageKey } ?: foundationReferenceSinglePaneBackPage(
                     pageKey = pageKey,
                     pageCount = pageCount,
                     pageStep = pageStep,
@@ -1321,6 +1383,7 @@ private suspend fun PointerInputScope.detectFoundationReferenceCustomDragGesture
  *   토글한다.
  * @param onPageTap 탭으로 촉발된 페이지 turn을 애니메이션할 방향과 함께 호출된다.
  * @param onToggleControls 탭이 페이지를 넘기는 대신 리더의 컨트롤을 보이거나 숨겨야 할 때 호출된다.
+ * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap Compose의 탭 감지기로 그대로 전달된다; null이면 더블 탭 처리를 비활성화한다.
  */
 private suspend fun PointerInputScope.detectFoundationReferenceCurlTaps(
@@ -1330,6 +1393,7 @@ private suspend fun PointerInputScope.detectFoundationReferenceCurlTaps(
     isAutoScrollEnabled: Boolean,
     onPageTap: (FoundationReferenceCurlDirection) -> Unit,
     onToggleControls: () -> Unit,
+    onSideTap: () -> Unit,
     onDoubleTap: ((Offset) -> Unit)?,
 ) {
     detectTapGestures(
@@ -1345,9 +1409,15 @@ private suspend fun PointerInputScope.detectFoundationReferenceCurlTaps(
                     isAutoScrollEnabled = isAutoScrollEnabled,
                 )
             ) {
-                FoundationReferenceCurlTapAction.Backward -> onPageTap(FoundationReferenceCurlDirection.Backward)
+                FoundationReferenceCurlTapAction.Backward -> {
+                    onSideTap()
+                    onPageTap(FoundationReferenceCurlDirection.Backward)
+                }
                 FoundationReferenceCurlTapAction.ToggleControls -> onToggleControls()
-                FoundationReferenceCurlTapAction.Forward -> onPageTap(FoundationReferenceCurlDirection.Forward)
+                FoundationReferenceCurlTapAction.Forward -> {
+                    onSideTap()
+                    onPageTap(FoundationReferenceCurlDirection.Forward)
+                }
             }
         },
     )
@@ -3227,3 +3297,9 @@ private val FoundationReferenceShadowRadius = 15.dp
  * 단위의 fold 그림자 변위; 호출부가 그 부호를 뒤집으므로 크기만 중요하다.
  */
 private val FoundationReferenceShadowOffsetX = (-5).dp
+
+/**
+ * 탭 turn이 끝난 뒤 새 페이지가 반영되기를 기다리는 최대 시간(ms). 페이지가 바뀌지 않는 끝 페이지 요청
+ * 같은 경우에도 대기 중인 탭이 영구히 멈추지 않도록 하는 상한이다.
+ */
+private const val FoundationReferenceTurnSettleTimeoutMillis = 400L
