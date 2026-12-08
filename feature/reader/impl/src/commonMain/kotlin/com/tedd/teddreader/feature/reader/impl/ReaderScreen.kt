@@ -641,6 +641,7 @@ private fun ReaderContent(
             val paneCount = readerPaneCount(maxWidth.value, maxHeight.value, displayFold)
             val spreadLeftWeight = readerSpreadLeftWeight(maxWidth.value, displayFold)
             val spreadGutter = readerSpreadGutterDp(displayFold, ReaderPaneGutterDp).dp
+            val paneExcess = readerSpreadPaneExcessDp(maxWidth.value, spreadGutter.value, spreadLeftWeight)
             // pdfZoom/pdfPan 은 핀치·이동 제스처가 포인터 프레임마다 갱신한다. 여기서 값을 꺼내
             // composition 단계에서 읽으면 이 BoxWithConstraints 본문 전체 — pager 래퍼, 컨트롤
             // AnimatedVisibility, 하단 바 배선 — 가 제스처 내내 프레임마다 재구성된다. 읽기는 아래
@@ -910,6 +911,7 @@ private fun ReaderContent(
                                     embeddedFontResolutionComplete = embeddedFontResolutionComplete,
                                     failedResolvedFontHrefs = failedResolvedFontHrefs,
                                     windowInsets = systemBarsInsets.only(WindowInsetsSides.Top),
+                                    paneInset = PaddingValues(start = paneExcess.leftDp.dp),
                                     modifier = Modifier.weight(spreadLeftWeight).fillMaxHeight(),
                                 )
                                 ReaderPagePane(
@@ -921,6 +923,7 @@ private fun ReaderContent(
                                     failedResolvedFontHrefs = failedResolvedFontHrefs,
                                     reportViewportSize = false,
                                     windowInsets = systemBarsInsets.only(WindowInsetsSides.Top),
+                                    paneInset = PaddingValues(end = paneExcess.rightDp.dp),
                                     modifier = Modifier.weight(1f - spreadLeftWeight).fillMaxHeight(),
                                 )
                             }
@@ -1060,6 +1063,8 @@ private fun ReaderContent(
  * 여부; spread의 주(primary)가 아닌 pane은 자신의 것을 측정하고 보고하는 대신 주 pane의 페이지 나누기를
  * 공유하므로 false다.
  * @param windowInsets 이 pane의 콘텐츠 주위에 적용되는 inset.
+ * @param paneInset [windowInsets] 안쪽에서 pane 너비를 더 좁은 pane과 같게 맞추기 위해 비우는 여백;
+ * 기본값은 여백 없음.
  * @param contentPadding [windowInsets] 안쪽, 렌더링된 페이지 콘텐츠 주위에 적용되는 padding; null이면
  * 리더 텍스트 페이지 계약 `DESIGN.md`가 명시하는 테마의 `readerPageHorizontal` 가로 inset과
  * `readerPageVertical` 세로 inset으로 해석된다(`TeddReaderSpacing` 참고).
@@ -1078,6 +1083,7 @@ private fun ReaderPagePane(
     reportViewportSize: Boolean = true,
     windowInsets: WindowInsets = readerSystemBarsInsets().only(WindowInsetsSides.Vertical),
     contentPadding: PaddingValues? = null,
+    paneInset: PaddingValues = PaddingValues(),
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -1157,6 +1163,7 @@ private fun ReaderPagePane(
                             ?: uiState.style.readerColors().background,
                     )
                     .windowInsetsPadding(windowInsets)
+                    .padding(paneInset)
                     .padding(resolvedContentPadding)
                     .padding(publisherPageMargins.toPaddingValues(uiState.style.fontSizeSp, density.fontScale))
                     .run {

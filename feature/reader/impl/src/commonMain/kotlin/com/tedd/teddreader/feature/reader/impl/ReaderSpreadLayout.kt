@@ -42,6 +42,32 @@ internal fun readerSpreadLeftWeight(widthDp: Float, fold: DisplayFold?): Float {
 }
 
 /**
+ * 좌우 pane이 각자 더 넓은 만큼 비워야 하는 너비(dp). 힌지가 중앙에서 벗어나면 두 pane의 너비가 달라지는데,
+ * 페이지 나누기는 한 pane의 크기로만 측정하므로 더 좁은 pane에 맞춰 넓은 pane의 남는 너비를 비워야 두 pane의
+ * 줄 수가 측정값과 어긋나 하단 줄이 잘리는 일이 없다.
+ *
+ * @param widthDp spread 전체 너비(dp).
+ * @param gutterDp 두 pane 사이의 gutter 너비(dp).
+ * @param leftWeight [readerSpreadLeftWeight]가 정한 왼쪽 pane 비율.
+ * @return 각 pane이 더 좁은 pane과 같은 너비가 되도록 비워야 하는 너비.
+ */
+internal fun readerSpreadPaneExcessDp(widthDp: Float, gutterDp: Float, leftWeight: Float): SpreadPaneExcess {
+    val paneArea = (widthDp - gutterDp).coerceAtLeast(0f)
+    val leftDp = paneArea * leftWeight
+    val rightDp = paneArea - leftDp
+    val narrowDp = min(leftDp, rightDp)
+    return SpreadPaneExcess(leftDp = leftDp - narrowDp, rightDp = rightDp - narrowDp)
+}
+
+/**
+ * [readerSpreadPaneExcessDp]의 결과.
+ *
+ * @property leftDp 왼쪽 pane이 비워야 하는 너비(dp).
+ * @property rightDp 오른쪽 pane이 비워야 하는 너비(dp).
+ */
+internal data class SpreadPaneExcess(val leftDp: Float, val rightDp: Float)
+
+/**
  * spread의 두 pane 사이에 렌더링할 gutter 너비(dp). 책처럼 펼쳐진 폴더블에서는 fold 자체의 힌지 가림
  * 영역을 피하도록 넓어지는데, 그 가림 영역보다 좁은 gutter는 페이지 콘텐츠가 힌지 아래에 놓이게 하기
  * 때문이다; 그 외의 모든 창 형태에서는 그대로 통과시켜서 일반적인 태블릿 spread는 평소 읽기 gutter를

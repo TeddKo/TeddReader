@@ -13,6 +13,18 @@ class ReaderSpreadLayoutTest {
     }
 
     @Test
+    fun offCenterSpreadTrimsTheWiderPaneToTheNarrowerOne() {
+        val excess = readerSpreadPaneExcessDp(widthDp = 816f, gutterDp = 16f, leftWeight = 0.75f)
+
+        assertEquals(SpreadPaneExcess(leftDp = 400f, rightDp = 0f), excess)
+    }
+
+    @Test
+    fun centeredSpreadTrimsNothing() {
+        assertEquals(SpreadPaneExcess(0f, 0f), readerSpreadPaneExcessDp(widthDp = 800f, gutterDp = 16f, leftWeight = 0.5f))
+    }
+
+    @Test
     fun horizontalFoldIgnoresTheLeftInset() {
         val tabletop = bookSpine(startDp = 300f, endDp = 320f).copy(isVertical = false)
 
