@@ -35,15 +35,15 @@ import com.tedd.teddreader.core.common.model.DocumentId
 import com.tedd.teddreader.core.common.model.DocumentMetadata
 import com.tedd.teddreader.core.designsystem.teddReaderBreakpoints
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
+import com.tedd.teddreader.core.ui.component.TeddBarActionButton
+import com.tedd.teddreader.core.ui.component.TeddBarAction
 import com.tedd.teddreader.core.ui.component.TeddAlertDialog
+import com.tedd.teddreader.core.ui.component.TeddBackButton
 import com.tedd.teddreader.core.ui.component.TeddButton
 import com.tedd.teddreader.core.ui.component.TeddButtonEmphasis
 import com.tedd.teddreader.core.ui.component.TeddChip
 import com.tedd.teddreader.core.ui.component.TeddDropdownMenu
-import com.tedd.teddreader.core.ui.component.TeddDropdownMenuItem
 import com.tedd.teddreader.core.ui.component.TeddEmptyState
-import com.tedd.teddreader.core.ui.component.TeddIcon
-import com.tedd.teddreader.core.ui.component.TeddIconButton
 import com.tedd.teddreader.core.ui.component.TeddListItem
 import com.tedd.teddreader.core.ui.component.TeddScaffold
 import com.tedd.teddreader.core.ui.component.TeddSection
@@ -76,7 +76,6 @@ import com.tedd.teddreader.core.ui.generated.resources.remove_from_library_multi
 import com.tedd.teddreader.core.ui.generated.resources.remove_from_library_title
 import com.tedd.teddreader.core.ui.generated.resources.rename_folder
 import com.tedd.teddreader.core.ui.generated.resources.rename_folder_dialog_title
-import com.tedd.teddreader.core.ui.icon.TeddIcons
 import com.tedd.teddreader.core.ui.system.rememberDisplayFold
 import com.tedd.teddreader.feature.home.impl.component.DocumentCard
 import com.tedd.teddreader.feature.home.impl.component.FolderCoverCard
@@ -248,9 +247,7 @@ fun LibraryScreen(
                 TeddTopBar(
                     title = currentFolder?.name ?: stringResource(Res.string.library),
                     navigationIcon = {
-                        TeddIconButton(onClick = onBack, contentDescription = stringResource(Res.string.back)) {
-                            TeddIcon(imageVector = TeddIcons.Back, contentDescription = null)
-                        }
+                        TeddBackButton(onClick = onBack, contentDescription = stringResource(Res.string.back))
                     },
                 )
             }
@@ -553,31 +550,25 @@ private fun LibrarySelectionTopBar(
     TeddTopBar(
         title = stringResource(Res.string.files_in_folder_count, selectedCount),
         navigationIcon = {
-            TeddIconButton(onClick = onBack, contentDescription = stringResource(Res.string.back)) {
-                TeddIcon(imageVector = TeddIcons.Back, contentDescription = null)
-            }
+            TeddBackButton(onClick = onBack, contentDescription = stringResource(Res.string.back))
         },
         actions = {
+            val createFolderLabel = stringResource(Res.string.create_folder)
+            val moveToFolderLabel = stringResource(Res.string.move_to_folder)
             Box {
-                TeddIconButton(
+                TeddBarActionButton(
+                    action = TeddBarAction.More,
                     onClick = { onMenuExpandedChange(true) },
                     contentDescription = stringResource(Res.string.library),
-                ) {
-                    TeddIcon(imageVector = TeddIcons.MoreVert, contentDescription = null)
-                }
+                )
                 TeddDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { onMenuExpandedChange(false) },
                 ) {
-                    TeddDropdownMenuItem(
-                        text = stringResource(Res.string.create_folder),
-                        onClick = onCreateFolder,
-                    )
-                    TeddDropdownMenuItem(
-                        text = stringResource(Res.string.move_to_folder),
-                        onClick = onMoveToFolder,
-                        enabled = hasFolders,
-                    )
+                    section {
+                        item(text = createFolderLabel, onClick = onCreateFolder)
+                        item(text = moveToFolderLabel, enabled = hasFolders, onClick = onMoveToFolder)
+                    }
                 }
             }
         },

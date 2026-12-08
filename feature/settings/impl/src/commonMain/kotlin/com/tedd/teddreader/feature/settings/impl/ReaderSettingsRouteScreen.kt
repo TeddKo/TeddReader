@@ -14,14 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tedd.teddreader.core.designsystem.teddReaderBreakpoints
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
-import com.tedd.teddreader.core.ui.component.TeddIcon
-import com.tedd.teddreader.core.ui.component.TeddIconButton
+import com.tedd.teddreader.core.ui.component.TeddBackButton
 import com.tedd.teddreader.core.ui.component.TeddScaffold
 import com.tedd.teddreader.core.ui.component.TeddTopBar
 import com.tedd.teddreader.core.ui.generated.resources.Res
 import com.tedd.teddreader.core.ui.generated.resources.back
 import com.tedd.teddreader.core.ui.generated.resources.settings
-import com.tedd.teddreader.core.ui.icon.TeddIcons
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -54,9 +52,7 @@ fun ReaderSettingsRouteScreen(
             TeddTopBar(
                 title = stringResource(Res.string.settings),
                 navigationIcon = {
-                    TeddIconButton(onClick = onBack, contentDescription = stringResource(Res.string.back)) {
-                        TeddIcon(imageVector = TeddIcons.Back, contentDescription = null)
-                    }
+                    TeddBackButton(onClick = onBack, contentDescription = stringResource(Res.string.back))
                 },
             )
         },

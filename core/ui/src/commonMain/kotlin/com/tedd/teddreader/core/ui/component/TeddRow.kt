@@ -1,6 +1,5 @@
 package com.tedd.teddreader.core.ui.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,9 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -186,7 +183,7 @@ fun TeddInfoRow(
  * @param actions 바의 끝 부분에 표시되는 콘텐츠로, 보통 하나 이상의 [TeddIconButton]이다.
  */
 @Composable
-fun TeddTopBar(
+expect fun TeddTopBar(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
@@ -194,51 +191,7 @@ fun TeddTopBar(
     windowInsets: WindowInsets = teddTopBarWindowInsets(),
     contentPadding: PaddingValues? = null,
     actions: @Composable RowScope.() -> Unit = {},
-) {
-    val typography = teddReaderTypography()
-    val spacing = teddReaderSpacing()
-    val colors = teddReaderColors()
-    val resolvedContentPadding = contentPadding ?: PaddingValues(
-        horizontal = spacing.medium,
-        vertical = spacing.small,
-    )
-
-    CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .background(colors.surface)
-                .windowInsetsPadding(windowInsets)
-                .heightIn(min = spacing.rowHeight)
-                .padding(resolvedContentPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        ) {
-            navigationIcon?.invoke(this)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.xxSmall),
-            ) {
-                TeddText(
-                    text = title,
-                    style = typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitle != null) {
-                    TeddText(
-                        text = subtitle,
-                        style = typography.documentMeta,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            actions()
-        }
-    }
-}
+)
 
 /** [TeddTopBar]의 기본 창 인셋. 플랫폼별로 상단 바가 비켜야 할 시스템 영역을 정한다. */
 @Composable

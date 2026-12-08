@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,7 +50,7 @@ import com.tedd.teddreader.core.ui.icon.TeddIcons
  * 아닌 끝에 정렬한다.
  */
 @Composable
-fun ReaderTopControls(
+expect fun ReaderTopControls(
     title: String,
     style: ReaderStyle,
     modifier: Modifier = Modifier,
@@ -59,63 +60,7 @@ fun ReaderTopControls(
     contentPadding: PaddingValues? = null,
     actions: @Composable RowScope.() -> Unit = {},
     titleAtEnd: Boolean = false,
-) {
-    val spacing = teddReaderSpacing()
-    val resolvedContentPadding = contentPadding ?: PaddingValues(
-        horizontal = spacing.small,
-        vertical = spacing.xxSmall,
-    )
-    val typography = teddReaderTypography()
-
-    ReaderChromeSurface(
-        style = style,
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = resolvedContentPadding,
-        windowInsets = windowInsets,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        ) {
-            if (navigationIcon != null) {
-                navigationIcon()
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.none),
-                horizontalAlignment = if (titleAtEnd) Alignment.End else Alignment.Start,
-            ) {
-                if (!titleLabel.isNullOrBlank()) {
-                    TeddText(
-                        text = titleLabel,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = if (titleAtEnd) TextAlign.End else TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = typography.readerCaption,
-                    )
-                }
-                TeddText(
-                    text = title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = if (titleAtEnd) TextAlign.End else TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth(),
-                    style = typography.titleLarge,
-                )
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spacing.xxSmall),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                actions()
-            }
-        }
-    }
-}
+)
 
 /**
  * 리더의 하단 바: 진행률, 그리고 책을 통해 이동하는 액션들.
@@ -133,80 +78,33 @@ fun ReaderTopControls(
  * @param actions 행으로 배치되는 바의 컨트롤들.
  */
 @Composable
-fun ReaderBottomControls(
+expect fun ReaderBottomControls(
     style: ReaderStyle,
     modifier: Modifier = Modifier,
     progress: (@Composable BoxScope.() -> Unit)? = null,
     windowInsets: WindowInsets = WindowInsets(0, 0, 0, 0),
     contentPadding: PaddingValues? = null,
     actions: @Composable RowScope.() -> Unit = {},
-) {
-    val spacing = teddReaderSpacing()
-    val breakpoints = teddReaderBreakpoints()
-    val resolvedContentPadding = contentPadding ?: PaddingValues(
-        horizontal = spacing.small,
-        vertical = spacing.xxSmall,
-    )
+)
 
-    ReaderChromeSurface(
-        style = style,
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = resolvedContentPadding,
-        windowInsets = windowInsets,
-        dividerAtTop = true,
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            if (maxWidth < breakpoints.compact) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(spacing.small),
-                ) {
-                    if (progress != null) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            progress.invoke(this)
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(
-                            spacing.xxSmall,
-                            Alignment.End,
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        actions()
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                ) {
-                    if (progress != null) {
-                        Box(
-                            modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            progress.invoke(this)
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xxSmall),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        actions()
-                    }
-                }
-            }
-        }
-    }
-}
+/**
+ * 리더 본문 위에 [topBar]와 [bottomBar]를 얹는 골격. Android 에서는 본문 위 상·하단에 바를 겹쳐 놓고,
+ * iOS 에서는 HIG 스캐폴드가 바 뒤에 라이브러리의 스크롤 에지 효과를 깐다.
+ *
+ * @param modifier 골격 루트에 적용된다.
+ * @param background iOS 스크롤 에지가 바 뒤에 깔 배경색. Android 에서는 사용하지 않는다.
+ * @param topBar 상단에 놓일 바. 보이지 않을 때는 높이가 0 이어야 한다.
+ * @param bottomBar 하단에 놓일 바. 보이지 않을 때는 높이가 0 이어야 한다.
+ * @param content 바 아래까지 연장되는 리더 본문.
+ */
+@Composable
+expect fun ReaderChromeScaffold(
+    modifier: Modifier,
+    background: Color,
+    topBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+)
 
 /**
  * 페이지를 감싼 두 바 — 프리뷰할 가치가 있는 유일한 배치다. 각 바의 색상과 머리카락 굵기 선은 그

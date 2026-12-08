@@ -32,7 +32,6 @@ import com.tedd.teddreader.core.designsystem.teddReaderShapes
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
 import com.tedd.teddreader.core.ui.component.TeddDropdownMenu
-import com.tedd.teddreader.core.ui.component.TeddDropdownMenuItem
 import com.tedd.teddreader.core.ui.component.TeddIcon
 import com.tedd.teddreader.core.ui.component.TeddIconButton
 import com.tedd.teddreader.core.ui.component.TeddText
@@ -127,27 +126,25 @@ fun FolderCoverCard(
                             contentDescription = null,
                         )
                     }
+                    val renameLabel = stringResource(Res.string.rename_folder)
+                    val deleteLabel = stringResource(Res.string.delete)
                     TeddDropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
                     ) {
-                        onRenameClick?.let {
-                            TeddDropdownMenuItem(
-                                text = stringResource(Res.string.rename_folder),
-                                onClick = {
+                        section {
+                            onRenameClick?.let {
+                                item(text = renameLabel) {
                                     menuExpanded = false
                                     it()
-                                },
-                            )
-                        }
-                        onDeleteClick?.let {
-                            TeddDropdownMenuItem(
-                                text = stringResource(Res.string.delete),
-                                onClick = {
+                                }
+                            }
+                            onDeleteClick?.let {
+                                item(text = deleteLabel) {
                                     menuExpanded = false
                                     it()
-                                },
-                            )
+                                }
+                            }
                         }
                     }
                 }
