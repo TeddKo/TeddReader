@@ -33,8 +33,6 @@ import io.tedd.cmp.hig.components.adaptive.HigSizeClass
 import io.tedd.cmp.hig.components.adaptive.higSizeClass
 import io.tedd.cmp.hig.components.foundation.HigBackHandler
 import io.tedd.cmp.hig.components.foundation.HigDivider
-import io.tedd.cmp.hig.components.foundation.HigGlassShape
-import io.tedd.cmp.hig.components.foundation.higGlass
 import io.tedd.cmp.hig.components.navigation.SplitMetrics
 import io.tedd.cmp.hig.components.presentation.HigSheet
 import io.tedd.cmp.hig.components.presentation.SheetDetent
@@ -43,7 +41,7 @@ import io.tedd.cmp.hig.components.presentation.rememberHigSheetState
 /**
  * iOS 구현체: 가로 크기 클래스에 따라 목차를 다른 면에 보여준다. Compact(iPhone, 접힌 듀오)에서는
  * 아래에서 올라오는 HIG 시트로, Regular(펼친 듀오, iPad)에서는 리더 콘텐츠 위에 겹쳐 시작 가장자리에
- * 붙는 사이드바로 보여준다. 사이드바가 리더 폭을 줄이지 않으므로 여닫을 때 페이지 재배치가 없다. 어느 쪽이든 [content]는 같은 컴포지션 위치에 두어, 목차를 여닫거나 크기 클래스가 바뀌어도
+ * 붙는 사이드바로 보여준다. 사이드바는 글래스가 아니라 불투명 서피스로 칠하며, 큰 면에 버튼용 글래스를 쓰면 뒤 콘텐츠가 비쳐 글자가 겹친다. 사이드바가 리더 폭을 줄이지 않으므로 여닫을 때 페이지 재배치가 없다. 어느 쪽이든 [content]는 같은 컴포지션 위치에 두어, 목차를 여닫거나 크기 클래스가 바뀌어도
  * 리더의 페이지 상태와 제스처 상태가 초기화되지 않는다. 시트는 아래로 끌기·스크림 탭·뒤로 가기로,
  * 사이드바는 스크림 탭·뒤로 가기로 닫히며 모두 [onDismiss]로 호출자의 열림 상태를 되돌린다. 사이드바는 세로로
  * 화면을 가르는 폴드가 있으면 그 시작 쪽 영역 안에만 놓인다.
@@ -80,14 +78,12 @@ internal actual fun ReaderTocContainer(
                     modifier = Modifier
                         .width(readerTocSidebarWidthDp(containerWidthDp, fold).dp)
                         .fillMaxHeight()
-                        .higGlass(HigGlassShape.Rounded(0.dp))
+                        .background(teddReaderColors().surface)
                         .windowInsetsPadding(
                             WindowInsets.systemBars.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
                         ),
                 ) {
-                    CompositionLocalProvider(LocalTeddOnGlass provides true) {
-                        tocContent()
-                    }
+                    tocContent()
                 }
                 HigDivider(vertical = true)
             }
