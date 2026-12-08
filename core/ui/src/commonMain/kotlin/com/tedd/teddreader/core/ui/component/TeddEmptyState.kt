@@ -28,39 +28,13 @@ import com.tedd.teddreader.core.designsystem.teddReaderTypography
  * 생략된다.
  */
 @Composable
-fun TeddEmptyState(
+expect fun TeddEmptyState(
     title: String,
     modifier: Modifier = Modifier,
     description: String? = null,
     contentPadding: PaddingValues? = null,
     action: (@Composable ColumnScope.() -> Unit)? = null,
-) {
-    val spacing = teddReaderSpacing()
-    val resolvedContentPadding = contentPadding ?: PaddingValues(spacing.large)
-    val typography = teddReaderTypography()
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(resolvedContentPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.small),
-    ) {
-        TeddText(
-            text = title,
-            style = typography.documentTitle,
-            textAlign = TextAlign.Center,
-        )
-        if (description != null) {
-            TeddText(
-                text = description,
-                style = typography.settingDescription,
-                color = teddReaderColors().onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
-        action?.invoke(this)
-    }
-}
+)
 
 /** 제목, 설명, 액션 버튼을 갖춘 [TeddEmptyState]를 렌더링하는 Compose 프리뷰. */
 @Preview
