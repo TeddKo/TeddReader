@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -26,6 +25,7 @@ import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderStroke
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
 import com.tedd.teddreader.core.ui.extension.teddClickable
 
 /**
@@ -176,7 +176,7 @@ fun TeddInfoRow(
  * Material의 `TopAppBar` 대신 일반 [Row]/[TeddText]로 만든 화면 수준 앱 바. 이 앱의 화면들은
  * 내비게이션 슬롯, 남은 너비를 차지하는 한 줄짜리 제목, 후행 액션 행을 갖는 고정 높이 바만 필요할
  * 뿐, 이 앱의 화면들이 쓰지 않는 `TopAppBar`의 스크롤 축소 동작은 필요 없기 때문이다.
- * [LocalContentColor]를 바 전체에 대해 한 번 설정해 두어, [navigationIcon]과 [actions]가 각자 색상
+ * [LocalTeddContentColor]를 바 전체에 대해 한 번 설정해 두어, [navigationIcon]과 [actions]가 각자 색상
  * 스킴을 직접 읽지 않고도 올바르게 tint된다.
  *
  * @param title [teddReaderTypography]의 `titleLarge` 스타일로 표시되며, [actions] 슬롯이
@@ -206,7 +206,7 @@ fun TeddTopBar(
         vertical = spacing.small,
     )
 
-    CompositionLocalProvider(LocalContentColor provides teddReaderColors().onSurface) {
+    CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
         Row(
             modifier = modifier
                 .fillMaxWidth()

@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,13 +15,12 @@ import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
 
 /**
- * 아래에 선택적 캡션(예: "문서 불러오는 중")이 붙는 [LoadingIndicator]로, 무엇을 기다리는지 설명해야
+ * 아래에 선택적 캡션(예: "문서 불러오는 중")이 붙는 [TeddActivityIndicator]로, 무엇을 기다리는지 설명해야
  * 하는 화면이 스피너와 [TeddText]를 짝짓는 [Column]을 직접 조립할 필요가 없게 한다.
  *
  * @param modifier 인디케이터 루트 [Column]에 적용되는 modifier.
  * @param message 스피너 아래 흐린 색상으로 표시되는 캡션. null이면 생략된다.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TeddLoadingIndicator(
     modifier: Modifier = Modifier,
@@ -37,7 +33,7 @@ fun TeddLoadingIndicator(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
-        LoadingIndicator()
+        TeddActivityIndicator()
         if (message != null) {
             TeddText(
                 text = message,

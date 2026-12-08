@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -19,6 +18,7 @@ import com.tedd.teddreader.core.designsystem.teddReaderShapes
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderStroke
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
 
 /**
  * 앱의 카드 서피스: 모든 리스트 행과 패널이 놓이는, 클립되고 테두리가 있는 하나의 컨테이너.
@@ -45,7 +45,7 @@ fun TeddCard(
             .background(colors.surfaceContainerLow)
             .border(BorderStroke(strokeWidth, colors.outlineVariant), shape),
     ) {
-        CompositionLocalProvider(LocalContentColor provides teddReaderColors().onSurface) {
+        CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
             content()
         }
     }
@@ -78,7 +78,7 @@ fun TeddErrorBanner(
     val colors = teddReaderColors()
     val strokeWidth = teddReaderStroke().hairline
 
-    CompositionLocalProvider(LocalContentColor provides teddReaderColors().onErrorContainer) {
+    CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onErrorContainer) {
         Column(
             modifier = modifier
                 .fillMaxWidth()

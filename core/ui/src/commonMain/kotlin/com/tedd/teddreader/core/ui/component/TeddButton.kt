@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import com.tedd.teddreader.core.designsystem.teddReaderShapes
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderStroke
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.teddMinimumInteractiveSize
 import com.tedd.teddreader.core.ui.extension.teddClickable
 import com.tedd.teddreader.core.ui.extension.teddSelectable
 
@@ -149,7 +149,7 @@ fun TeddButton(
  * 앱의 리플 정책이 금지하는 것이고([teddClickable] 참고), 자체 최소 터치 타깃 처리가 탭 타깃과 함께
  * 눈에 보이는 알약도 함께 키워 버려 촘촘한 필터 행의 정렬이 어긋나게 된다.
  *
- * `minimumInteractiveComponentSize`는 그려지는 것을 건드리지 않고 48dp 터치 하한을 확보하며, 이것이
+ * [teddMinimumInteractiveSize]는 그려지는 것을 건드리지 않고 48dp 터치 하한을 확보하며, 이것이
  * 체인에서 가장 바깥에 놓이는 이유의 전부다. semantics 트리에서 측정해 보면: 이것이 있으면 텍스트
  * 노드는 알약 자체의 높이인 25dp — `labelLarge` 한 줄에 양쪽 4dp 패딩을 더한 값 — 로 유지되는 반면,
  * 상호작용을 소유한 노드는 48dp 정사각형으로 측정된다. 이것이 없으면 둘 다 25dp로 줄어든다. 배경,
@@ -207,7 +207,7 @@ fun TeddChip(
         TeddText(
             text = text,
             modifier = modifier
-                .minimumInteractiveComponentSize()
+                .teddMinimumInteractiveSize()
                 .background(backgroundColor, shape)
                 .border(BorderStroke(strokeWidth, colors.outlineVariant), shape)
                 .teddSelectable(
