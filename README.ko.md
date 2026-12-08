@@ -1,69 +1,81 @@
-<img src=".github/images/app-icon.png" width="128" alt="TeddReader 앱 아이콘">
+<div align="center">
+
+<img src=".github/images/app-icon.png" alt="TeddReader app icon" width="160">
 
 # TeddReader
 
+**이미 가지고 있는 문서를 읽는 리더. 하나의 Kotlin·Compose 코드베이스로 Android 와 iOS 를 지원합니다.**
+
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white)
 ![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-lightgrey)
 ![minSdk](https://img.shields.io/badge/minSdk-24-3DDC84)
 
-*[English](README.md)*
+[English](README.md) | 한국어
 
-기기에 이미 가지고 있는 문서를 읽는 리더입니다. TXT, EPUB, PDF, CBZ, 또는 이미지가 담긴 폴더를
-열면 어디까지 읽었는지 기억합니다. Android 와 iOS 가 같은 Kotlin 코드와 같은 Compose UI 를
-공유하며, 어디에도 업로드하지 않고 계정을 만들 필요도 없습니다.
+<img src=".github/images/ios-duo-reader.png" alt="iPhone Duo 의 TeddReader 두 페이지 펼침" width="640">
+
+</div>
+
+> TeddReader 는 독립 오픈소스 프로젝트이며 Apple Inc. 와 제휴·후원·승인 관계가 없습니다. "iOS", "iPhone", "Human Interface Guidelines" 는 플랫폼과 재현 대상 시각 스타일을 설명하기 위해서만 언급합니다.
+
+## 기능
+
+- **서재.** 기기 저장소에서 파일을 가져오거나 Google Drive 에서 고릅니다. 최근순·제목순·형식순으로 정렬하고, 형식으로 거르고, 직접 이름 붙인 폴더로 묶습니다. 홈 화면은 마지막에 읽던 문서를 가장 앞에 보여줍니다.
+- **읽기.** 페이지는 가로나 세로로 넘기거나 이어서 스크롤합니다. 태블릿이나 펼친 폴더블에서는 두 페이지를 나란히 펼치고 접히는 부분에 여백을 두어, 글자가 접힘선에 빠지지 않습니다([두 페이지 펼침](#두-페이지-펼침) 참고). 좌우 탭도 너그럽습니다. 빠르게 연타하면 누적되어 한 번의 페이지 넘김 애니메이션(200ms 창)으로 이동하고, 좌우 탭은 리더 크롬을 숨깁니다.
+- **플랫폼별 네이티브 룩.** Android 는 Material 3 를 유지합니다. iOS 는 `expect`/`actual` 로 `hig-components`(`io.github.teddko:hig-components`, Apple HIG Liquid Glass 스타일 컴포넌트)를 씁니다. HIG 내비게이션 바, 리더의 글래스 상·하단 바, 앵커형 "더보기" 메뉴, 목차용 HIG 시트와 사이드바, 테마 선택용 세그먼트 컨트롤입니다.
+- **iPhone Duo.** 폴더블 iPhone Duo 를 지원합니다. 폴드 브리지가 `DisplayFold` 를 채우고, 펼친 안쪽 화면은 두 페이지 펼침이 되며, 리더 바는 오른쪽 상태 컬럼의 세로 바(뒤로 가기·동작)가 됩니다.
+- **페이지 넘김.** 열 가지이고, 그중 셋은 손가락을 따라 움직이다가 놓는 지점에서 자리를 잡습니다([페이지 넘김](#페이지-넘김) 참고).
+- **글자.** 크기, 줄 높이, 글꼴 계열(문서 자체 글꼴·고딕·세리프·고정폭), 그리고 굵기 300~600. 강조는 고른 굵기를 기준으로 정해지므로, 어느 굵기에서든 제목이나 굵은 문장이 본문과 같은 대비를 유지합니다. 본문은 실제로 측정한 줄 상자를 기준으로 다시 나누므로, 크기를 키우거나 굵기를 올려도 잘리지 않고 다시 흐릅니다.
+- **편안하게.** 페이지 색은 문서를 따르거나, 시스템을 따르거나, 라이트·다크·세피아 중에서 고릅니다. 디스플레이 자체의 최저 밝기보다 어둡게 읽을 수 있는 조광 오버레이가 있고, 자동 스크롤은 픽셀·줄·페이지 단위로 넘어갑니다. 앱 언어는 시스템을 따르거나 한국어 또는 영어로 고정할 수 있습니다.
+- **읽던 자리 찾기.** 책갈피, 문서 내 검색, 페이지 이동, 진행률 슬라이더, 문서 정보 시트를 제공합니다. 읽던 위치는 문서마다 텍스트 기준점으로 저장되므로, 글꼴을 바꿔 페이지 번호가 전부 달라져도 그대로 유지됩니다.
+- **프라이버시.** 어디에도 업로드하지 않고 계정을 만들 필요도 없습니다.
 
 ## 스크린샷
 
-같은 앱, 같은 Kotlin 코드에 네이티브 룩이 둘입니다. Android 는 Material 3 (Pixel 10 Pro Fold 에뮬레이터, 펼친 상태), iOS 는 Apple HIG Liquid Glass 스타일 (iPhone Duo 시뮬레이터, 펼친 상태)이며 둘 다 샘플 책을 두 페이지 펼침으로 보여줍니다.
+같은 앱, 같은 Kotlin 코드에 네이티브 룩이 둘입니다. Android 는 Material 3, iOS 는 Apple HIG Liquid Glass 스타일이며 둘 다 샘플 책을 두 페이지 펼침으로 보여줍니다.
 
-| | Android (Material 3) | iOS (HIG) |
-| --- | --- | --- |
-| 리더, 크롬 표시 | <img src=".github/images/android-reader.png" width="360" alt="Android 리더"> | <img src=".github/images/ios-duo-reader.png" width="360" alt="iPhone Duo 의 iOS 리더"> |
-| 더보기 메뉴 | <img src=".github/images/android-more-menu.png" width="360" alt="Android 더보기 메뉴"> | <img src=".github/images/ios-duo-more-menu.png" width="360" alt="iOS 앵커 더보기 메뉴"> |
-| 서재 | <img src=".github/images/android-library.png" width="360" alt="Android 서재"> | <img src=".github/images/ios-duo-library.png" width="360" alt="iOS 서재"> |
-| 가운데를 탭하면 크롬 표시·숨김 | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android 크롬 토글"> | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS 크롬 토글"> |
-| 빠른 좌우 탭이 한 번의 페이지 넘김으로 합쳐짐 | <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android 빠른 탭"> | <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS 빠른 탭"> |
+**Android** (Pixel 10 Pro Fold 에뮬레이터, 펼친 상태):
 
-접은 화면: 같은 흐름을 바깥 화면에서 보여줍니다 (Pixel 10 Pro Fold 에뮬레이터와 iPhone Duo 시뮬레이터, 접은 상태). 리더는 한 페이지씩 표시합니다.
+| | |
+|:--:|:--:|
+| <img src=".github/images/android-reader.png" width="360" alt="Android 리더"><br>리더, 크롬 표시 | <img src=".github/images/android-more-menu.png" width="360" alt="Android 더보기 메뉴"><br>더보기 메뉴 |
+| <img src=".github/images/android-library.png" width="360" alt="Android 서재"><br>서재 | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android 크롬 토글"><br>가운데를 탭하면 크롬 표시·숨김 (GIF) |
+| <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android 빠른 탭"><br>빠른 좌우 탭이 한 번의 페이지 넘김으로 합쳐짐 (GIF) |  |
 
-| 접은 화면 | Android (Material 3) | iOS (HIG) |
-| --- | --- | --- |
-| 리더, 크롬 표시 | <img src=".github/images/android-folded-reader.png" width="240" alt="접은 상태의 Android 리더"> | <img src=".github/images/ios-duo-folded-reader.png" width="240" alt="접은 iPhone Duo 의 iOS 리더"> |
-| 더보기 메뉴 | <img src=".github/images/android-folded-more-menu.png" width="240" alt="접은 상태의 Android 더보기 메뉴"> | <img src=".github/images/ios-duo-folded-more-menu.png" width="240" alt="접은 상태의 iOS 더보기 메뉴"> |
-| 서재 | <img src=".github/images/android-folded-library.png" width="240" alt="접은 상태의 Android 서재"> | <img src=".github/images/ios-duo-folded-library.png" width="240" alt="접은 상태의 iOS 서재"> |
-| 가운데를 탭하면 크롬 표시·숨김 | <img src=".github/images/android-folded-chrome-toggle.gif" width="240" alt="접은 상태의 Android 크롬 토글"> | <img src=".github/images/ios-duo-folded-chrome-toggle.gif" width="240" alt="접은 상태의 iOS 크롬 토글"> |
-| 빠른 좌우 탭이 여러 페이지를 한 번에 넘기는 동작으로 합쳐짐 | <img src=".github/images/android-folded-rapid-tap.gif" width="240" alt="접은 상태의 Android 빠른 탭"> | <img src=".github/images/ios-duo-folded-rapid-tap.gif" width="240" alt="접은 상태의 iOS 빠른 탭"> |
+**iOS** (iPhone Duo 시뮬레이터, 펼친 상태):
 
-## 무엇을 하나
+| | |
+|:--:|:--:|
+| <img src=".github/images/ios-duo-reader.png" width="360" alt="iPhone Duo 의 iOS 리더"><br>리더, 크롬 표시 | <img src=".github/images/ios-duo-more-menu.png" width="360" alt="iOS 앵커 더보기 메뉴"><br>더보기 메뉴 |
+| <img src=".github/images/ios-duo-library.png" width="360" alt="iOS 서재"><br>서재 | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS 크롬 토글"><br>가운데를 탭하면 크롬 표시·숨김 (GIF) |
+| <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS 빠른 탭"><br>빠른 좌우 탭이 한 번의 페이지 넘김으로 합쳐짐 (GIF) |  |
 
-**서재.** 기기 저장소에서 파일을 가져오거나 Google Drive 에서 고릅니다. 최근순·제목순·형식순으로
-정렬하고, 형식으로 거르고, 직접 이름 붙인 폴더로 묶습니다. 홈 화면은 마지막에 읽던 문서를 가장
-앞에 보여줍니다.
+**접은 화면:** 같은 흐름을 바깥 화면에서 보여줍니다 (Pixel 10 Pro Fold 에뮬레이터와 iPhone Duo 시뮬레이터, 접은 상태). 리더는 한 페이지씩 표시합니다.
 
-**읽기.** 페이지는 가로나 세로로 넘기거나 이어서 스크롤합니다. 태블릿이나 펼친 폴더블에서는 두
-페이지를 나란히 펼치고 접히는 부분에 여백을 두어, 글자가 접힘선에 빠지지 않습니다 —
-[두 페이지 펼침](#두-페이지-펼침) 참고. 좌우 탭도 너그럽습니다: 빠르게 연타하면 누적되어 한 번의 페이지 넘김 애니메이션(200ms 창)으로 이동하고, 좌우 탭은 리더 크롬을 숨깁니다.
+**Android** (Pixel 10 Pro Fold 에뮬레이터, 접은 상태):
 
-**플랫폼별 네이티브 룩.** Android 는 Material 3 를 유지합니다. iOS 는 `expect`/`actual` 로 `hig-components`(`io.github.teddko:hig-components`, Apple HIG Liquid Glass 스타일 컴포넌트)를 씁니다: HIG 내비게이션 바, 리더의 글래스 상·하단 바, 앵커형 "더보기" 메뉴, 목차용 HIG 시트와 사이드바, 테마 선택용 세그먼트 컨트롤입니다.
+| | |
+|:--:|:--:|
+| <img src=".github/images/android-folded-reader.png" width="240" alt="접은 상태의 Android 리더"><br>리더, 크롬 표시 | <img src=".github/images/android-folded-more-menu.png" width="240" alt="접은 상태의 Android 더보기 메뉴"><br>더보기 메뉴 |
+| <img src=".github/images/android-folded-library.png" width="240" alt="접은 상태의 Android 서재"><br>서재 | <img src=".github/images/android-folded-chrome-toggle.gif" width="240" alt="접은 상태의 Android 크롬 토글"><br>가운데를 탭하면 크롬 표시·숨김 (GIF) |
+| <img src=".github/images/android-folded-rapid-tap.gif" width="240" alt="접은 상태의 Android 빠른 탭"><br>빠른 좌우 탭이 여러 페이지를 한 번에 넘기는 동작으로 합쳐짐 (GIF) |  |
 
-**iPhone Duo.** 폴더블 iPhone Duo 를 지원합니다: 폴드 브리지가 `DisplayFold` 를 채우고, 펼친 안쪽 화면은 두 페이지 펼침이 되며, 리더 바는 오른쪽 상태 컬럼의 세로 바(뒤로 가기·동작)가 됩니다.
+**iOS** (iPhone Duo 시뮬레이터, 접은 상태):
 
-**페이지 넘김.** 열 가지이고, 그중 셋은 손가락을 따라 움직이다가 놓는 지점에서 자리를 잡습니다 —
-[페이지 넘김](#페이지-넘김) 참고.
+| | |
+|:--:|:--:|
+| <img src=".github/images/ios-duo-folded-reader.png" width="240" alt="접은 iPhone Duo 의 iOS 리더"><br>리더, 크롬 표시 | <img src=".github/images/ios-duo-folded-more-menu.png" width="240" alt="접은 상태의 iOS 더보기 메뉴"><br>더보기 메뉴 |
+| <img src=".github/images/ios-duo-folded-library.png" width="240" alt="접은 상태의 iOS 서재"><br>서재 | <img src=".github/images/ios-duo-folded-chrome-toggle.gif" width="240" alt="접은 상태의 iOS 크롬 토글"><br>가운데를 탭하면 크롬 표시·숨김 (GIF) |
+| <img src=".github/images/ios-duo-folded-rapid-tap.gif" width="240" alt="접은 상태의 iOS 빠른 탭"><br>빠른 좌우 탭이 여러 페이지를 한 번에 넘기는 동작으로 합쳐짐 (GIF) |  |
 
-**글자.** 크기, 줄 높이, 글꼴 계열(문서 자체 글꼴·고딕·세리프·고정폭), 그리고 굵기 300~600.
-강조는 고른 굵기를 기준으로 정해지므로, 어느 굵기에서든 제목이나 굵은 문장이 본문과 같은 대비를
-유지합니다. 본문은 실제로 측정한 줄 상자를 기준으로 다시 나누므로, 크기를 키우거나 굵기를 올려도
-잘리지 않고 다시 흐릅니다.
+## 플랫폼 지원
 
-**편안하게.** 페이지 색은 문서를 따르거나, 시스템을 따르거나, 라이트·다크·세피아 중에서 고릅니다.
-디스플레이 자체의 최저 밝기보다 어둡게 읽을 수 있는 조광 오버레이가 있고, 자동 스크롤은 픽셀·줄·
-페이지 단위로 넘어갑니다. 앱 언어는 시스템을 따르거나 한국어 또는 영어로 고정할 수 있습니다.
-
-**읽던 자리 찾기.** 책갈피, 문서 내 검색, 페이지 이동, 진행률 슬라이더, 문서 정보 시트를 제공합니다.
-읽던 위치는 문서마다 텍스트 기준점으로 저장되므로, 글꼴을 바꿔 페이지 번호가 전부 달라져도
-그대로 유지됩니다.
+| 플랫폼 | 최소 버전 | UI |
+|---|---|---|
+| Android | minSdk 24 (compileSdk 37) | Material 3 |
+| iOS | iOS 18.5 (Xcode 프로젝트 배포 타깃) | `hig-components` (Liquid Glass 스타일) |
 
 ## 형식
 
@@ -413,17 +425,16 @@ Android 전용 부분은 `androidHostTest` 에 있습니다. 테스트 케이스
 
 GitHub Actions 워크플로(`.github/workflows/ci.yml`)가 변경마다 Android 와 iOS 타깃을 빌드하고 테스트합니다.
 
-## 빌드
+## 소스에서 빌드
 
-Gradle 실행에는 JDK 17 이상이 필요하고(모듈 자체는 Java 11 타깃), Android SDK 37 과 iOS 쪽을 위한
-Xcode 가 필요합니다. SDK 경로는 `local.properties` 에 넣습니다 — 커밋되지 않습니다.
+Gradle 실행에는 JDK 17 이상이 필요하고(모듈 자체는 Java 11 타깃), Android SDK 37 과 iOS 쪽을 위한 Xcode 가 필요합니다. SDK 경로는 `local.properties` 에 넣습니다. 이 파일은 커밋되지 않습니다.
 
-```bash
-./gradlew :androidApp:assembleDebug                  # Android 디버그 APK
-./gradlew :feature:reader:impl:testAndroidHostTest   # 한 모듈의 JVM 단위 테스트
-./gradlew :core:data:iosSimulatorArm64Test           # 같은 테스트를 iOS 시뮬레이터 타깃에서
-./gradlew :androidApp:generateBaselineProfile        # 기기에서 베이스라인 프로파일 재생성
-```
+| 작업 | 명령 |
+|---|---|
+| Android 디버그 APK | `./gradlew :androidApp:assembleDebug` |
+| 한 모듈의 JVM 단위 테스트 | `./gradlew :feature:reader:impl:testAndroidHostTest` |
+| 같은 테스트를 iOS 시뮬레이터 타깃에서 | `./gradlew :core:data:iosSimulatorArm64Test` |
+| 기기에서 베이스라인 프로파일 재생성 | `./gradlew :androidApp:generateBaselineProfile` |
 
 iOS 는 `iosApp/iosApp.xcworkspace` 를 Xcode 로 열어 `iosApp` 스킴을 실행하거나:
 
@@ -432,9 +443,7 @@ cd iosApp
 xcodebuild -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
 ```
 
-Google Drive 가져오기는 플랫폼마다 클라이언트 ID 가 필요합니다. iOS 쪽은 gitignore 된
-`iosApp/Configuration/Config.xcconfig` 에 넣습니다 —
-`iosApp/Configuration/Config.xcconfig.template` 을 그 경로로 복사한 뒤 값을 채우면 됩니다.
+Google Drive 가져오기는 플랫폼마다 클라이언트 ID 가 필요합니다. iOS 쪽은 gitignore 된 `iosApp/Configuration/Config.xcconfig` 에 넣습니다. `iosApp/Configuration/Config.xcconfig.template` 을 그 경로로 복사한 뒤 값을 채우면 됩니다.
 
 ## 기술 스택
 
@@ -446,3 +455,11 @@ Google Drive 가져오기는 플랫폼마다 클라이언트 ID 가 필요합니
 | 비동기, 데이터 | kotlinx coroutines, serialization, datetime, immutable collections |
 | 이미지, 로깅 | Coil 3, Kermit |
 | 플랫폼 | 접힘 feature 용 androidx.window. Android minSdk 24, compileSdk 37, AGP 9.2 |
+
+## 감사의 말
+
+iOS UI 는 [teddcmphig](https://github.com/TeddKo/teddcmphig) 의 `hig-components`(`io.github.teddko:hig-components`)를 기반으로 합니다. 앱이 사용하는 라이브러리는 [기술 스택](#기술-스택)에 정리했습니다: Compose Multiplatform, Navigation 3, Koin, Room, DataStore, Coil, Kermit, kotlinx 라이브러리.
+
+## 라이선스
+
+[Apache License 2.0](LICENSE) 로 배포됩니다.
