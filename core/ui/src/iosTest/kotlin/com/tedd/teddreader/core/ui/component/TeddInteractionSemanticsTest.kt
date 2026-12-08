@@ -1,6 +1,17 @@
 package com.tedd.teddreader.core.ui.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.moveTo
+import androidx.compose.ui.test.up
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -166,6 +177,62 @@ class TeddInteractionSemanticsTest {
         row.assertIsOff()
         row.performClick()
         assertTrue(checked, "Tapping the row's label must drive the toggle, not just the glyph")
+    }
+
+    /**
+     * iOS 스위치 행은 라벨 탭, 토글 글리프 탭, 썸 드래그 모두 정확히 한 번만 전환한다.
+     *
+     * HIG 토글에 `onCheckedChange`를 연결하면 글리프가 자체 제스처를 가지므로, 글리프 탭이 부모 행의
+     * 토글 가능 영역에도 전파되면 두 번 전환되어 제자리로 돌아온다. 호출 횟수를 세어 이를 잡는다.
+     * 글리프 위치는 행 오른쪽 끝에서 안쪽으로 잡는다.
+     */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun switchRowTogglesExactlyOnceForLabelGlyphTapAndThumbDrag() = runComposeUiTest {
+        var checked by mutableStateOf(false)
+        var changes = 0
+        setContent {
+            TeddReaderTheme {
+                TeddSwitchRow(
+                    title = "Keep screen on",
+                    checked = checked,
+                    onCheckedChange = {
+                        changes++
+                        checked = it
+                    },
+                )
+            }
+        }
+
+        val row = onNode(isToggleable())
+        row.performTouchInput {
+            val start = Offset(width - 56.dp.toPx(), centerY)
+            down(start)
+            moveTo(start + Offset(40.dp.toPx(), 0f))
+            moveTo(start)
+            up()
+        }
+        waitForIdle()
+        assertEquals(0, changes, "Thumb dragged back to its origin must not toggle (a row click on release would)")
+        row.assertIsOff()
+
+        row.performClick()
+        assertEquals(1, changes, "Label tap must toggle once")
+        row.assertIsOn()
+
+        row.performTouchInput { click(Offset(width - 36.dp.toPx(), centerY)) }
+        waitForIdle()
+        assertEquals(2, changes, "Glyph tap must toggle once, not once per overlapping target")
+        row.assertIsOff()
+
+        row.performTouchInput {
+            val y = centerY
+            val startX = width - 56.dp.toPx()
+            swipe(Offset(startX, y), Offset(startX + 40.dp.toPx(), y))
+        }
+        waitForIdle()
+        assertEquals(3, changes, "Thumb drag must toggle once")
+        row.assertIsOn()
     }
 
     /**

@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -20,15 +17,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
 import com.tedd.teddreader.core.ui.extension.teddSelectable
 
 /**
- * 제목/설명과 후행 [RadioButton]을 짝짓는 설정 행으로, 라디오 점만이 아니라 행 전체가 탭
- * 타깃이다 — 행 자체가 `role = Role.RadioButton`으로 [teddSelectable]을 가지고, [RadioButton]에는
- * `onClick = null`이 전달되어 시각적으로는 렌더링되지만 그 자체의 더 작은 탭 타깃은 등록하지 않는다.
- * 각 행의 [onClick]이 그 행의 옵션을 선택하는 그룹([TeddOptionGroup] 참고) 안에서 쓰이도록 만들어져
- * 있다. [RadioButton] 자체는 새로 만들지 않고 그대로 유지한다 — `onClick`이 null이면 이미 자체 리플이
- * 제거되므로 — `colors`만 주변 Material 스킴 대신 이 앱의 토큰에 고정한다.
+ * 제목/설명과 후행 라디오 그림([TeddRadioControl])을 짝짓는 설정 행으로, 라디오 점만이 아니라 행 전체가
+ * 탭 타깃이다 — 행 자체가 `role = Role.RadioButton`으로 [teddSelectable]을 가지고, 라디오 그림은 입력
+ * 없이 상태만 렌더링하여 그 자체의 더 작은 탭 타깃은 등록하지 않는다. 각 행의 [onClick]이 그 행의
+ * 옵션을 선택하는 그룹([TeddOptionGroup] 참고) 안에서 쓰이도록 만들어져 있다. 라디오 그림은 Android 에서
+ * 앱 토큰으로 색을 고정한 Material 라디오 버튼이고 iOS 에서 HIG 라디오 버튼이다.
  *
  * @param title [teddReaderTypography]의 `settingTitle` 스타일로 표시되는 행의 주요 텍스트.
  * @param selected 이 행의 라디오 버튼을 선택된 상태로 그릴지 여부.
@@ -58,7 +55,7 @@ fun TeddRadioRow(
     )
     val typography = teddReaderTypography()
     val colors = teddReaderColors()
-    CompositionLocalProvider(LocalContentColor provides teddReaderColors().onSurface) {
+    CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
@@ -84,15 +81,7 @@ fun TeddRadioRow(
                     )
                 }
             }
-            RadioButton(
-                selected = selected,
-                onClick = null,
-                enabled = enabled,
-                colors = RadioButtonDefaults.colors(
-                    selectedColor = colors.primary,
-                    unselectedColor = colors.onSurfaceVariant,
-                ),
-            )
+            TeddRadioControl(selected = selected, enabled = enabled)
         }
     }
 }

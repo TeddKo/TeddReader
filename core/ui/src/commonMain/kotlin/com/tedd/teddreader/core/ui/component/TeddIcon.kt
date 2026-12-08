@@ -2,7 +2,6 @@ package com.tedd.teddreader.core.ui.component
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -11,6 +10,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.tedd.teddreader.core.designsystem.teddReaderIconography
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
 import com.tedd.teddreader.core.ui.icon.TeddIcons
 
 /**
@@ -46,7 +46,7 @@ fun TeddIcon(
     size: Dp = teddReaderIconography().medium,
     tint: Color = Color.Unspecified,
 ) {
-    val resolvedTint = if (tint == Color.Unspecified) LocalContentColor.current else tint
+    val resolvedTint = if (tint == Color.Unspecified) LocalTeddContentColor.current else tint
 
     Image(
         imageVector = imageVector,

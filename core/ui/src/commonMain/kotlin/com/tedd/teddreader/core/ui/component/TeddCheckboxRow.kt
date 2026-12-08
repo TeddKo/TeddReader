@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -20,15 +17,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.LocalTeddContentColor
 import com.tedd.teddreader.core.ui.extension.teddToggleable
 
 /**
- * 제목/설명과 후행 [Checkbox]를 짝짓는 설정 행으로, 체크박스 글리프만이 아니라 행 전체가 탭
- * 타깃이다 — 행 자체가 `role = Role.Checkbox`로 [teddToggleable]을 가지고, [Checkbox]에는
- * `onCheckedChange = null`이 전달되어 시각적으로는 렌더링되지만 그 자체의 더 작은 탭 타깃은 등록하지
- * 않는다. 체크박스 경우에 대해 [TeddSwitchRow], [TeddRadioRow]와 동일한 패턴이다. [Checkbox] 자체는
- * 새로 만들지 않고 그대로 유지한다 — `onCheckedChange`가 null이면 이미 자체 리플이 제거되므로 —
- * `colors`만 주변 Material 스킴 대신 이 앱의 토큰에 고정한다.
+ * 제목/설명과 후행 체크박스 그림([TeddCheckboxControl])을 짝짓는 설정 행으로, 체크박스 글리프만이
+ * 아니라 행 전체가 탭 타깃이다 — 행 자체가 `role = Role.Checkbox`로 [teddToggleable]을 가지고,
+ * 체크박스 그림은 입력 없이 상태만 렌더링하여 그 자체의 더 작은 탭 타깃은 등록하지 않는다. 체크박스
+ * 경우에 대해 [TeddSwitchRow], [TeddRadioRow]와 동일한 패턴이다. 체크박스 그림은 Android 에서 앱
+ * 토큰으로 색을 고정한 Material 체크박스이고 iOS 에서 HIG 체크박스다.
  *
  * @param title [teddReaderTypography]의 `settingTitle` 스타일로 표시되는 행의 주요 텍스트.
  * @param checked 체크박스를 체크된 상태로 그릴지 여부.
@@ -58,7 +55,7 @@ fun TeddCheckboxRow(
     )
     val typography = teddReaderTypography()
     val colors = teddReaderColors()
-    CompositionLocalProvider(LocalContentColor provides teddReaderColors().onSurface) {
+    CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
@@ -84,16 +81,7 @@ fun TeddCheckboxRow(
                     )
                 }
             }
-            Checkbox(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled,
-                colors = CheckboxDefaults.colors(
-                    checkedColor = colors.primary,
-                    uncheckedColor = colors.onSurfaceVariant,
-                    checkmarkColor = colors.onPrimary,
-                ),
-            )
+            TeddCheckboxControl(checked = checked, enabled = enabled)
         }
     }
 }

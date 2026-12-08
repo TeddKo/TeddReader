@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -259,7 +258,7 @@ private inline fun Modifier.teddInteraction(
     attach: Modifier.(MutableInteractionSource, androidx.compose.foundation.Indication?) -> Modifier,
 ): Modifier {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val indication = if (rippleEnabled) ripple(color = teddReaderColors().ripple) else null
+    val indication = if (rippleEnabled) teddPressIndication() else null
     val clipped = if (shape != null) clip(shape) else this
     return clipped.attach(source, indication)
 }

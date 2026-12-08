@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +16,7 @@ import com.tedd.teddreader.core.common.model.darkReaderStyle
 import com.tedd.teddreader.core.designsystem.TeddReaderTheme
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.component.TeddLinearProgress
 import com.tedd.teddreader.core.ui.component.TeddText
 
 /**
@@ -57,8 +57,8 @@ fun ReaderProgressBar(
                 )
             }
 
-            LinearProgressIndicator(
-                progress = { pageIndex.progress },
+            TeddLinearProgress(
+                progress = pageIndex.progress,
                 modifier = Modifier.weight(1f),
             )
 
@@ -82,8 +82,8 @@ fun ReaderProgressBar(
             ReaderPageLabel(pageIndex = pageIndex)
         }
 
-        LinearProgressIndicator(
-            progress = { pageIndex.progress },
+        TeddLinearProgress(
+            progress = pageIndex.progress,
             modifier = Modifier.fillMaxWidth(),
         )
 
