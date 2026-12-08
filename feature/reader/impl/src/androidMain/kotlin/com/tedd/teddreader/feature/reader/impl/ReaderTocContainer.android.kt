@@ -23,6 +23,7 @@ import com.tedd.teddreader.core.ui.component.TeddText
  * @param open 목차를 보여줄지 여부.
  * @param onDismiss 사용자가 드로어를 직접 닫았을 때 호출된다.
  * @param tocContent 드로어 시트 안에 그릴 목차 본문.
+ * @param sidebar iOS 전용 목차 모델이며 이 구현체는 쓰지 않는다.
  * @param content 드로어 뒤에 깔리는 리더 콘텐츠.
  */
 @Composable
@@ -30,6 +31,7 @@ internal actual fun ReaderTocContainer(
     open: Boolean,
     onDismiss: () -> Unit,
     tocContent: @Composable () -> Unit,
+    sidebar: ReaderTocSidebarModel,
     content: @Composable () -> Unit,
 ) {
     val tocDrawerState = rememberDrawerState(DrawerValue.Closed)

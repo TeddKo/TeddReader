@@ -122,6 +122,7 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
@@ -619,9 +620,24 @@ private fun ReaderContent(
         else (uiState.embeddedFontFiles.keys - sharedEmbeddedFontFamilies.keys).toImmutableSet()
     }
 
+    val tocRows = uiState.outlineItems.map {
+        ReaderTocRow(key = it.location.asStorageString(), title = it.displayTitle(), location = it.location)
+    }
+    val currentChapterTitle = uiState.currentPage.chapterTitle
+    val tocSidebar = ReaderTocSidebarModel(
+        heading = stringResource(Res.string.table_of_contents),
+        emptyMessage = stringResource(Res.string.no_table_of_contents),
+        rows = tocRows.toImmutableList(),
+        selectedKey = currentChapterTitle?.let { title -> tocRows.firstOrNull { it.title == title }?.key },
+        onLocationClick = { location ->
+            onMoveToLocation(location)
+            onDismissSheet()
+        },
+    )
     ReaderTocContainer(
         open = uiState.activeSheet == ReaderOptionSheet.TableOfContents,
         onDismiss = onDismissSheet,
+        sidebar = tocSidebar,
         tocContent = {
             TableOfContentsDrawerContent(
                 uiState = uiState,
