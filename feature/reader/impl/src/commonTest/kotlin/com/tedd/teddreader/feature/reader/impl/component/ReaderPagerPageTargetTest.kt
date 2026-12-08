@@ -320,6 +320,18 @@ class ReaderPagerPageTargetTest {
     }
 
     /**
+     * 하단 바의 이전/다음 요청이 [ReaderPageMovement.pageOffset]을 탭 부호로 쓰므로, 같은 방향 요청 여러 번이
+     * 화면 탭과 같은 한 번의 spread 스텝 단위 목표로 합산되고 반대 방향 요청과는 상쇄되는지 검증한다.
+     */
+    @Test
+    fun movementRequestsAccumulateLikeSideTaps() {
+        val nextFour = 4 * ReaderPageMovement.Next.pageOffset
+        assertEquals(8, readerPagerTapBurstTarget(0, 20, 2, nextFour))
+        assertEquals(2, readerPagerTapBurstTarget(10, 20, 2, 4 * ReaderPageMovement.Previous.pageOffset))
+        assertNull(readerPagerTapBurstTarget(6, 20, 2, ReaderPageMovement.Next.pageOffset + ReaderPageMovement.Previous.pageOffset))
+    }
+
+    /**
      * [readerPagerBurstAdjacentPage]가 목표 방향의 이웃 슬롯만 목표 페이지로 바꾸고, 방출 중이 아니거나
      * 반대쪽·가운데 슬롯이면 원래 이웃 페이지를 그대로 돌려주는지 검증한다.
      */

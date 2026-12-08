@@ -61,7 +61,8 @@ expect fun TeddButton(
 )
 
 /**
- * 필터와 인라인 라벨에 쓰이는 알약 모양 태그. [onClick]이 주어지면 Material의
+ * 필터와 인라인 라벨에 쓰이는 알약 모양 태그. iOS 에서 탭 가능한 칩은 HIG 버튼(선택 시 틴트, 비선택 시 회색)으로 렌더링된다.
+ * 아래 설명은 Android 의 모든 칩과 iOS 의 탭 불가능한 칩에 해당하는 내용. [onClick]이 주어지면 Material의
  * `Surface(selected = ...)` 대신 [teddSelectable] 위에 만든 탭 가능한 알약으로 렌더링된다: 그 서피스의
  * 리플은 다른 모든 Material 클릭 가능 요소와 마찬가지로 `contentColor`에서 색상을 가져오는데 이는 이
  * 앱의 리플 정책이 금지하는 것이고([teddClickable] 참고), 자체 최소 터치 타깃 처리가 탭 타깃과 함께
@@ -94,13 +95,24 @@ expect fun TeddButton(
  * @param contentPadding 칩 가장자리와 라벨 사이의 패딩. null이면 테마의 medium/xSmall 조합을 사용한다.
  */
 @Composable
-fun TeddChip(
+expect fun TeddChip(
     text: String,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     selected: Boolean = false,
     contentPadding: PaddingValues? = null,
+)
+
+/** [TeddChip]의 알약 렌더링 본체. Android 의 모든 칩과 iOS 의 탭 불가능한 칩이 공유하는 그리기 경로. */
+@Composable
+internal fun TeddPillChip(
+    text: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier,
+    enabled: Boolean,
+    selected: Boolean,
+    contentPadding: PaddingValues?,
 ) {
     val spacing = teddReaderSpacing()
     val resolvedContentPadding = contentPadding ?: PaddingValues(
