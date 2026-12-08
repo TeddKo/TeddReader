@@ -1,70 +1,80 @@
-<img src=".github/images/app-icon.png" width="128" alt="TeddReader app icon">
+<div align="center">
+
+<img src=".github/images/app-icon.png" alt="TeddReader app icon" width="160">
 
 # TeddReader
+
+**A reader for the documents you already have, on Android and iOS, from one Kotlin and Compose codebase.**
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white)
 ![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-lightgrey)
 ![minSdk](https://img.shields.io/badge/minSdk-24-3DDC84)
 
-*[한국어](README.ko.md)*
+English | [한국어](README.ko.md)
 
-A reader for the documents you already have on your device. Open a TXT, EPUB, PDF, CBZ or a folder
-of images, and it remembers where you stopped. Android and iOS share the same Kotlin and the same
-Compose UI; nothing is uploaded anywhere, and there is no account to create.
+<img src=".github/images/ios-duo-reader.png" alt="TeddReader two-page spread on iPhone Duo" width="640">
+
+</div>
+
+> TeddReader is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Apple Inc. "iOS", "iPhone" and "Human Interface Guidelines" are referenced only to describe the platform and the visual style being reproduced.
+
+## Features
+
+- **Library.** Import files from local storage or pick them from Google Drive. Sort by recent, title or format, filter by type, and group documents into folders you name yourself. The home screen leads with whatever you were last reading.
+- **Reading.** Pages turn horizontally or vertically, or scroll continuously. On a tablet or an unfolded foldable the reader lays out a two-page spread and puts the gutter on the hinge, so the text never falls into the fold (see [Two-page spread](#two-page-spread)). Side taps are forgiving: rapid taps accumulate and move in a single page-turn animation (200 ms window), and a side tap hides the reader chrome.
+- **Native look per platform.** Android keeps Material 3. iOS uses `hig-components` (`io.github.teddko:hig-components`, Apple HIG Liquid Glass-style components) through `expect`/`actual`: an HIG navigation bar, glass top and bottom bars in the reader, an anchored "more" menu, HIG sheets and a sidebar for the table of contents, and a segmented control for theme selection.
+- **iPhone Duo.** The foldable iPhone Duo is supported: a fold bridge feeds `DisplayFold`, the unfolded inner display gets the two-page spread, and the reader bar becomes a vertical bar in the right status column (back and actions).
+- **Page turns.** Ten of them, three of which follow your finger and settle where you release (see [Page turns](#page-turns)).
+- **Type.** Font size, line height, family (the document's own, sans, serif or mono) and weight, from 300 to 600. Emphasis is set relative to the weight you choose, so a heading or a bold run keeps its contrast against the body at every setting. Text is repaginated against real measured line boxes, so a larger size or a heavier weight reflows the book instead of clipping it.
+- **Comfort.** Page colours follow the document, the system, or a light, dark or sepia theme of their own. A dimming overlay reads below the display's own minimum brightness, and auto-scroll advances by pixel, line or page. The interface follows the system language, or can be pinned to English or Korean.
+- **Finding your place.** Bookmarks, in-document search, a page jump, a progress slider, and a document info sheet. Reading position is stored per document as a text anchor, so it survives a font change that renumbers every page.
+- **Private by design.** Nothing is uploaded anywhere, and there is no account to create.
 
 ## Screenshots
 
-Same app, same Kotlin, two native looks: Material 3 on Android (Pixel 10 Pro Fold emulator, unfolded) and an Apple HIG Liquid Glass look on iOS (iPhone Duo simulator, unfolded). Both show the sample book on the two-page spread.
+Same app, same Kotlin, two native looks: Material 3 on Android and an Apple HIG Liquid Glass look on iOS. Both show the sample book on the two-page spread.
 
-| | Android (Material 3) | iOS (HIG) |
-| --- | --- | --- |
-| Reader, chrome visible | <img src=".github/images/android-reader.png" width="360" alt="Android reader"> | <img src=".github/images/ios-duo-reader.png" width="360" alt="iOS reader on iPhone Duo"> |
-| More menu | <img src=".github/images/android-more-menu.png" width="360" alt="Android more menu"> | <img src=".github/images/ios-duo-more-menu.png" width="360" alt="iOS anchored more menu"> |
-| Library | <img src=".github/images/android-library.png" width="360" alt="Android library"> | <img src=".github/images/ios-duo-library.png" width="360" alt="iOS library"> |
-| Tap the centre to show or hide the chrome | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android chrome toggle"> | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS chrome toggle"> |
-| Rapid side taps merge into one page turn | <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android rapid taps"> | <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS rapid taps"> |
+**Android** (Pixel 10 Pro Fold emulator, unfolded):
 
-Folded: the same flows on the outer display (Pixel 10 Pro Fold emulator and iPhone Duo simulator, folded). The reader switches to a single page.
+| | |
+|:--:|:--:|
+| <img src=".github/images/android-reader.png" width="360" alt="Android reader"><br>Reader, chrome visible | <img src=".github/images/android-more-menu.png" width="360" alt="Android more menu"><br>More menu |
+| <img src=".github/images/android-library.png" width="360" alt="Android library"><br>Library | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android chrome toggle"><br>Tap the centre to show or hide the chrome (GIF) |
+| <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android rapid taps"><br>Rapid side taps merge into one page turn (GIF) |  |
 
-| Folded | Android (Material 3) | iOS (HIG) |
-| --- | --- | --- |
-| Reader, chrome visible | <img src=".github/images/android-folded-reader.png" width="240" alt="Android reader, folded"> | <img src=".github/images/ios-duo-folded-reader.png" width="240" alt="iOS reader on folded iPhone Duo"> |
-| More menu | <img src=".github/images/android-folded-more-menu.png" width="240" alt="Android more menu, folded"> | <img src=".github/images/ios-duo-folded-more-menu.png" width="240" alt="iOS more menu, folded"> |
-| Library | <img src=".github/images/android-folded-library.png" width="240" alt="Android library, folded"> | <img src=".github/images/ios-duo-folded-library.png" width="240" alt="iOS library, folded"> |
-| Tap the centre to show or hide the chrome | <img src=".github/images/android-folded-chrome-toggle.gif" width="240" alt="Android chrome toggle, folded"> | <img src=".github/images/ios-duo-folded-chrome-toggle.gif" width="240" alt="iOS chrome toggle, folded"> |
-| Rapid side taps merge into one multi-page turn | <img src=".github/images/android-folded-rapid-tap.gif" width="240" alt="Android rapid taps, folded"> | <img src=".github/images/ios-duo-folded-rapid-tap.gif" width="240" alt="iOS rapid taps, folded"> |
+**iOS** (iPhone Duo simulator, unfolded):
 
-## What it does
+| | |
+|:--:|:--:|
+| <img src=".github/images/ios-duo-reader.png" width="360" alt="iOS reader on iPhone Duo"><br>Reader, chrome visible | <img src=".github/images/ios-duo-more-menu.png" width="360" alt="iOS anchored more menu"><br>More menu |
+| <img src=".github/images/ios-duo-library.png" width="360" alt="iOS library"><br>Library | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS chrome toggle"><br>Tap the centre to show or hide the chrome (GIF) |
+| <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS rapid taps"><br>Rapid side taps merge into one page turn (GIF) |  |
 
-**Library.** Import files from local storage or pick them from Google Drive. Sort by recent, title
-or format, filter by type, and group documents into folders you name yourself. The home screen leads
-with whatever you were last reading.
+**Folded:** the same flows on the outer display (Pixel 10 Pro Fold emulator and iPhone Duo simulator, folded). The reader switches to a single page.
 
-**Reading.** Pages turn horizontally or vertically, or scroll continuously. On a tablet or an
-unfolded foldable the reader lays out a two-page spread and puts the gutter on the hinge, so the
-text never falls into the fold — see [Two-page spread](#two-page-spread). Side taps are forgiving: rapid taps accumulate and move in a single page-turn animation (200 ms window), and a side tap hides the reader chrome.
+**Android** (Pixel 10 Pro Fold emulator, folded):
 
-**Native look per platform.** Android keeps Material 3. iOS uses `hig-components` (`io.github.teddko:hig-components`, Apple HIG Liquid Glass-style components) through `expect`/`actual`: an HIG navigation bar, glass top and bottom bars in the reader, an anchored "more" menu, HIG sheets and a sidebar for the table of contents, and a segmented control for theme selection.
+| | |
+|:--:|:--:|
+| <img src=".github/images/android-folded-reader.png" width="240" alt="Android reader, folded"><br>Reader, chrome visible | <img src=".github/images/android-folded-more-menu.png" width="240" alt="Android more menu, folded"><br>More menu |
+| <img src=".github/images/android-folded-library.png" width="240" alt="Android library, folded"><br>Library | <img src=".github/images/android-folded-chrome-toggle.gif" width="240" alt="Android chrome toggle, folded"><br>Tap the centre to show or hide the chrome (GIF) |
+| <img src=".github/images/android-folded-rapid-tap.gif" width="240" alt="Android rapid taps, folded"><br>Rapid side taps merge into one multi-page turn (GIF) |  |
 
-**iPhone Duo.** The foldable iPhone Duo is supported: a fold bridge feeds `DisplayFold`, the unfolded inner display gets the two-page spread, and the reader bar becomes a vertical bar in the right status column (back and actions).
+**iOS** (iPhone Duo simulator, folded):
 
-**Page turns.** Ten of them, three of which follow your finger and settle where you release — see
-[Page turns](#page-turns).
+| | |
+|:--:|:--:|
+| <img src=".github/images/ios-duo-folded-reader.png" width="240" alt="iOS reader on folded iPhone Duo"><br>Reader, chrome visible | <img src=".github/images/ios-duo-folded-more-menu.png" width="240" alt="iOS more menu, folded"><br>More menu |
+| <img src=".github/images/ios-duo-folded-library.png" width="240" alt="iOS library, folded"><br>Library | <img src=".github/images/ios-duo-folded-chrome-toggle.gif" width="240" alt="iOS chrome toggle, folded"><br>Tap the centre to show or hide the chrome (GIF) |
+| <img src=".github/images/ios-duo-folded-rapid-tap.gif" width="240" alt="iOS rapid taps, folded"><br>Rapid side taps merge into one multi-page turn (GIF) |  |
 
-**Type.** Font size, line height, family — the document's own, sans, serif or mono — and weight,
-from 300 to 600. Emphasis is set relative to the weight you choose, so a heading or a bold run keeps
-its contrast against the body at every setting. Text is repaginated against real measured line
-boxes, so a larger size or a heavier weight reflows the book instead of clipping it.
+## Platform support
 
-**Comfort.** Page colours follow the document, the system, or a light, dark or sepia theme of their
-own. A dimming overlay reads below the display's own minimum brightness, and auto-scroll advances by
-pixel, line or page. The interface follows the system language, or can be pinned to English or
-Korean.
-
-**Finding your place.** Bookmarks, in-document search, a page jump, a progress slider, and a
-document info sheet. Reading position is stored per document as a text anchor, so it survives a
-font change that renumbers every page.
+| Platform | Minimum | UI |
+|---|---|---|
+| Android | minSdk 24 (compileSdk 37) | Material 3 |
+| iOS | iOS 18.5 (Xcode project deployment target) | `hig-components` (Liquid Glass style) |
 
 ## Formats
 
@@ -423,17 +433,16 @@ purpose, so they can be tested without a device.
 
 A GitHub Actions workflow (`.github/workflows/ci.yml`) builds and tests the Android and the iOS targets on every change.
 
-## Building
+## Building from source
 
-Gradle needs a JDK 17 or newer to run (the modules themselves target Java 11), plus Android SDK 37
-and Xcode for the iOS side. Put your SDK path in `local.properties` — it is not committed.
+Gradle needs a JDK 17 or newer to run (the modules themselves target Java 11), plus Android SDK 37 and Xcode for the iOS side. Put your SDK path in `local.properties` (it is not committed).
 
-```bash
-./gradlew :androidApp:assembleDebug                  # Android debug APK
-./gradlew :feature:reader:impl:testAndroidHostTest   # JVM unit tests for one module
-./gradlew :core:data:iosSimulatorArm64Test           # the same tests on the iOS simulator target
-./gradlew :androidApp:generateBaselineProfile        # regenerate the baseline profile on a device
-```
+| Task | Command |
+|---|---|
+| Android debug APK | `./gradlew :androidApp:assembleDebug` |
+| JVM unit tests for one module | `./gradlew :feature:reader:impl:testAndroidHostTest` |
+| The same tests on the iOS simulator target | `./gradlew :core:data:iosSimulatorArm64Test` |
+| Regenerate the baseline profile on a device | `./gradlew :androidApp:generateBaselineProfile` |
 
 For iOS, open `iosApp/iosApp.xcworkspace` in Xcode and run the `iosApp` scheme, or:
 
@@ -442,9 +451,7 @@ cd iosApp
 xcodebuild -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
 ```
 
-Google Drive import needs a client ID per platform. The iOS one goes in
-`iosApp/Configuration/Config.xcconfig`, which is gitignored — copy
-`iosApp/Configuration/Config.xcconfig.template` to that path and fill in your own values first.
+Google Drive import needs a client ID per platform. The iOS one goes in `iosApp/Configuration/Config.xcconfig`, which is gitignored. Copy `iosApp/Configuration/Config.xcconfig.template` to that path and fill in your own values first.
 
 ## Stack
 
@@ -456,3 +463,7 @@ Google Drive import needs a client ID per platform. The iOS one goes in
 | Async, data | kotlinx coroutines, serialization, datetime, immutable collections |
 | Images, logging | Coil 3, Kermit |
 | Platform | androidx.window for folding features; Android minSdk 24, compileSdk 37, AGP 9.2 |
+
+## Acknowledgements
+
+The iOS UI is built on [teddcmphig](https://github.com/TeddKo/teddcmphig) `hig-components` (`io.github.teddko:hig-components`). The libraries the app is built on are listed under [Stack](#stack): Compose Multiplatform, Navigation 3, Koin, Room, DataStore, Coil, Kermit and the kotlinx libraries.
