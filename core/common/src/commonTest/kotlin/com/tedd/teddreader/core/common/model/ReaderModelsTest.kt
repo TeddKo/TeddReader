@@ -116,15 +116,15 @@ class ReaderModelsTest {
     @Test
     fun layoutKeyFallsBackToPublisherFontKeyWhenNoUserFontIsChosen() {
         assertEquals(
-            "loaded-fonts#layout8",
+            "loaded-fonts#layout9",
             ReaderStyle(publisherFontKey = "loaded-fonts").layoutKey().fontFamilyName,
         )
         assertEquals(
-            "serif#layout8",
+            "serif#layout9",
             ReaderStyle(fontFamilyName = "serif", publisherFontKey = "loaded-fonts").layoutKey().fontFamilyName,
         )
         assertEquals(
-            "same-href=loaded#layout8",
+            "same-href=loaded#layout9",
             ReaderStyle(publisherFontKey = "same-href=loaded").layoutKey().fontFamilyName,
         )
     }
@@ -134,7 +134,7 @@ class ReaderModelsTest {
      */
     @Test
     fun layoutKeyCarriesTheLayoutAlgorithmVersion() {
-        assertEquals("#layout8", ReaderStyle().layoutKey().fontFamilyName)
+        assertEquals("#layout9", ReaderStyle().layoutKey().fontFamilyName)
     }
 
     /**
@@ -249,12 +249,12 @@ class ReaderModelsTest {
     /**
      * [ReaderStyle.fontWeight]가 [ReaderDefaultFontWeight]와 다르면 더 무겁거나 가벼운 굵기가 글리프 진행 폭과 줄바꿈 위치를 바꾸므로 [layoutKey]도 달라져야 한다. 반면 기본 굵기를 계속 사용하는 독자에게는 키가 현재와 정확히 같아야 한다. 그래야 이 설정을 출시한 날 기존 독자의 저장 페이지 레이아웃을 강제로 다시 측정하지 않고 계속 사용할 수 있다.
      *
-     * 반증(AGENTS.md 반증 절차): 예를 들어 `fontWeightToken()` 본문이 항상 `""`을 반환하도록 바꿔 [layoutKey]의 계산된 패밀리 문자열에서 `fontWeight`를 다시 제외하고 이 테스트 모음을 실행한다. 실제 결과는 이 테스트의 두 번째 단언 실패이다. `expected:<|w600#layout8> but was:<#layout8>`이며, 굵기 600 스타일의 키가 기본 굵기 스타일과 달라지지 않고 같아지기 때문이다. 첫 단언은 기본 굵기만 검사하므로 계속 통과한다. 토큰을 복원하면 두 단언 모두 다시 통과한다.
+     * 반증(AGENTS.md 반증 절차): 예를 들어 `fontWeightToken()` 본문이 항상 `""`을 반환하도록 바꿔 [layoutKey]의 계산된 패밀리 문자열에서 `fontWeight`를 다시 제외하고 이 테스트 모음을 실행한다. 실제 결과는 이 테스트의 두 번째 단언 실패이다. `expected:<|w600#layout9> but was:<#layout9>`이며, 굵기 600 스타일의 키가 기본 굵기 스타일과 달라지지 않고 같아지기 때문이다. 첫 단언은 기본 굵기만 검사하므로 계속 통과한다. 토큰을 복원하면 두 단언 모두 다시 통과한다.
      */
     @Test
     fun nonDefaultFontWeightChangesLayoutKeyButDefaultWeightDoesNot() {
-        assertEquals("#layout8", ReaderStyle(fontWeight = ReaderDefaultFontWeight).layoutKey().fontFamilyName)
-        assertEquals("|w600#layout8", ReaderStyle(fontWeight = 600).layoutKey().fontFamilyName)
+        assertEquals("#layout9", ReaderStyle(fontWeight = ReaderDefaultFontWeight).layoutKey().fontFamilyName)
+        assertEquals("|w600#layout9", ReaderStyle(fontWeight = 600).layoutKey().fontFamilyName)
     }
 
     /**

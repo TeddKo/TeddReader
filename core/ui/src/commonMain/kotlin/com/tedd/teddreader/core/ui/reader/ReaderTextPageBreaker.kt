@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
@@ -57,6 +58,9 @@ import kotlin.math.roundToInt
  * 패밀리.
  * @param canMeasure 호출자가 아직 첫 측정을 신뢰할 만큼 충분한 뷰포트/글꼴 상태를 가지고 있는지
  * 여부.
+ * @param drawsPlainText 페이지 서피스가 시맨틱 텍스트 없이 원문 그대로 그리는 형식인지 여부. 시맨틱 변환은
+ * 블록이 없는 구간의 줄바꿈을 모두 지우므로, 원문 그대로 그리는 페이지를 그 결과로 측정하면 빈 줄이
+ * 측정에서 빠져 그려진 페이지가 측정된 페이지보다 길어지고 마지막 줄들이 잘린다.
  * @return 리더 자체 텍스트 레이아웃으로 측정하는 breaker, 또는 pane이 아직 실제 크기를 갖지 않거나
  * 호출자가 필요한 글꼴 해석을 여전히 기다리는 동안에는 null — 이 경우 호출자는 그 부재를 "페이지
  * 없음"으로 취급해서는 안 된다.
@@ -68,10 +72,11 @@ fun rememberReaderPageBreaker(
     heightPx: Int,
     embeddedFontFamiliesByHref: Map<String, androidx.compose.ui.text.font.FontFamily> = emptyMap(),
     canMeasure: Boolean = true,
+    drawsPlainText: Boolean = false,
 ): ReaderPageBreaker? {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
-    return remember(measurer, style.layoutKey(), widthPx, heightPx, density, embeddedFontFamiliesByHref, canMeasure) {
+    return remember(measurer, style.layoutKey(), widthPx, heightPx, density, embeddedFontFamiliesByHref, canMeasure, drawsPlainText) {
         if (!canMeasure || widthPx <= 0 || heightPx <= 0) return@remember null
         val inputs = readerLayoutInputs(
             style = style,
@@ -88,6 +93,13 @@ fun rememberReaderPageBreaker(
         ReaderPageBreaker { text, blocks ->
             if (text.isEmpty()) {
                 IntArray(0)
+            } else if (drawsPlainText) {
+                val layout = measurer.measure(
+                    text = AnnotatedString(text),
+                    style = inputs.textStyle,
+                    constraints = Constraints(maxWidth = widthPx),
+                )
+                pageStartsOf(layout, heightPx) { it }
             } else {
                 val semanticText = buildReaderSemanticText(
                     text = text,
@@ -114,20 +126,31 @@ fun rememberReaderPageBreaker(
                         )
                     },
                 )
-                val starts = mutableListOf(0)
-                var pageTop = layout.getLineTop(0)
-                val firstLineHeight = layout.getLineBottom(0) - layout.getLineTop(0)
-                val usableHeight = heightPx - maxOf(firstLineHeight * LineSlack, heightPx * PageSlack)
-                for (line in 1 until layout.lineCount) {
-                    if (layout.getLineBottom(line) - pageTop > usableHeight) {
-                        starts += semanticText.sourceOffsetFor(layout.getLineStart(line))
-                        pageTop = layout.getLineTop(line)
-                    }
-                }
-                starts.toIntArray()
+                pageStartsOf(layout, heightPx, semanticText::sourceOffsetFor)
             }
         }
     }
+}
+
+/**
+ * 한 번에 레이아웃된 텍스트를 줄 위치로 나눈 페이지 시작 오프셋.
+ *
+ * @param layout 전체 텍스트의 레이아웃.
+ * @param heightPx 한 페이지의 그려지는 텍스트 영역 높이.
+ * @param sourceOffsetOf 레이아웃 상의 표시 오프셋을 원문 오프셋으로 바꾸는 함수.
+ */
+private fun pageStartsOf(layout: TextLayoutResult, heightPx: Int, sourceOffsetOf: (Int) -> Int): IntArray {
+    val starts = mutableListOf(0)
+    var pageTop = layout.getLineTop(0)
+    val firstLineHeight = layout.getLineBottom(0) - layout.getLineTop(0)
+    val usableHeight = heightPx - maxOf(firstLineHeight * LineSlack, heightPx * PageSlack)
+    for (line in 1 until layout.lineCount) {
+        if (layout.getLineBottom(line) - pageTop > usableHeight) {
+            starts += sourceOffsetOf(layout.getLineStart(line))
+            pageTop = layout.getLineTop(line)
+        }
+    }
+    return starts.toIntArray()
 }
 
 /**

@@ -392,7 +392,7 @@ fun ReaderStyle.withLayoutFieldsOf(measured: ReaderStyle): ReaderStyle = copy(
  *
  * 저장된 페이지 레이아웃은 레이아웃 키와 문자 수를 키로 삼으므로, 텍스트가 그대로인 알고리즘 변경은 그렇지 않으면 이전 코드로 측정한 페이지 경계를 계속 제공하여 사용자가 우연히 설정을 바꿀 때까지 페이지를 자른다. 키에 버전을 합치면 이전 알고리즘의 모든 저장 레이아웃이 명확한 캐시 미스가 되고 저장소 자체 정리가 이를 제거한다.
  */
-private const val LayoutAlgorithmVersionSuffix = "#layout8"
+private const val LayoutAlgorithmVersionSuffix = "#layout9"
 
 /**
  * 테마 선택을 적용하는 방식으로 [mode]를 적용한 스타일이다. 모드의 색상을 복사하고 해당 모드도 함께 기록한다.
