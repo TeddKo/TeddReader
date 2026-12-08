@@ -6,6 +6,7 @@
 
 **A reader for the documents you already have, on Android and iOS, from one Kotlin and Compose codebase.**
 
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white)
 ![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-lightgrey)
@@ -467,3 +468,7 @@ Google Drive import needs a client ID per platform. The iOS one goes in `iosApp/
 ## Acknowledgements
 
 The iOS UI is built on [teddcmphig](https://github.com/TeddKo/teddcmphig) `hig-components` (`io.github.teddko:hig-components`). The libraries the app is built on are listed under [Stack](#stack): Compose Multiplatform, Navigation 3, Koin, Room, DataStore, Coil, Kermit and the kotlinx libraries.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).

@@ -6,6 +6,7 @@
 
 **이미 가지고 있는 문서를 읽는 리더. 하나의 Kotlin·Compose 코드베이스로 Android 와 iOS 를 지원합니다.**
 
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white)
 ![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-lightgrey)
@@ -458,3 +459,7 @@ Google Drive 가져오기는 플랫폼마다 클라이언트 ID 가 필요합니
 ## 감사의 말
 
 iOS UI 는 [teddcmphig](https://github.com/TeddKo/teddcmphig) 의 `hig-components`(`io.github.teddko:hig-components`)를 기반으로 합니다. 앱이 사용하는 라이브러리는 [기술 스택](#기술-스택)에 정리했습니다: Compose Multiplatform, Navigation 3, Koin, Room, DataStore, Coil, Kermit, kotlinx 라이브러리.
+
+## 라이선스
+
+[Apache License 2.0](LICENSE) 로 배포됩니다.
