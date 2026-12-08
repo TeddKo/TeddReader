@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | 리더, 크롬 표시 | <img src=".github/images/android-reader.png" width="360" alt="Android 리더"> | <img src=".github/images/ios-duo-reader.png" width="360" alt="iPhone Duo 의 iOS 리더"> |
 | 더보기 메뉴 | <img src=".github/images/android-more-menu.png" width="360" alt="Android 더보기 메뉴"> | <img src=".github/images/ios-duo-more-menu.png" width="360" alt="iOS 앵커 더보기 메뉴"> |
-| 서재 | | <img src=".github/images/ios-duo-library.png" width="360" alt="iOS 서재"> |
+| 서재 | <img src=".github/images/android-library.png" width="360" alt="Android 서재"> | <img src=".github/images/ios-duo-library.png" width="360" alt="iOS 서재"> |
 | 가운데를 탭하면 크롬 표시·숨김 | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android 크롬 토글"> | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS 크롬 토글"> |
 | 빠른 좌우 탭이 한 번의 페이지 넘김으로 합쳐짐 | <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android 빠른 탭"> | <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS 빠른 탭"> |
 

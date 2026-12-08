@@ -19,7 +19,7 @@ Same app, same Kotlin, two native looks: Material 3 on Android (Pixel 10 Pro Fol
 | --- | --- | --- |
 | Reader, chrome visible | <img src=".github/images/android-reader.png" width="360" alt="Android reader"> | <img src=".github/images/ios-duo-reader.png" width="360" alt="iOS reader on iPhone Duo"> |
 | More menu | <img src=".github/images/android-more-menu.png" width="360" alt="Android more menu"> | <img src=".github/images/ios-duo-more-menu.png" width="360" alt="iOS anchored more menu"> |
-| Library | | <img src=".github/images/ios-duo-library.png" width="360" alt="iOS library"> |
+| Library | <img src=".github/images/android-library.png" width="360" alt="Android library"> | <img src=".github/images/ios-duo-library.png" width="360" alt="iOS library"> |
 | Tap the centre to show or hide the chrome | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android chrome toggle"> | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS chrome toggle"> |
 | Rapid side taps merge into one page turn | <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android rapid taps"> | <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS rapid taps"> |
 
