@@ -1119,6 +1119,7 @@ private fun ReaderPagePane(
                     widthPx = textAreaPx.width,
                     heightPx = textAreaPx.height,
                     embeddedFontFamiliesByHref = embeddedFontFamiliesByHref,
+                    drawsPlainText = uiState.documentFormat != DocumentFormat.EPUB,
                     canMeasure = if (uiState.documentFormat == DocumentFormat.EPUB) {
                         // breaker는 책 전체를 측정하므로 게이트는 책 전체의 폰트를 함께 짊어진다 —
                         // 페이지 단위로만 검사하면 폰트가 없는 표지 페이지가 style이 적용된 모든
