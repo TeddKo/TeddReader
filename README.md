@@ -23,6 +23,16 @@ Same app, same Kotlin, two native looks: Material 3 on Android (Pixel 10 Pro Fol
 | Tap the centre to show or hide the chrome | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android chrome toggle"> | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS chrome toggle"> |
 | Rapid side taps merge into one page turn | <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android rapid taps"> | <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS rapid taps"> |
 
+Folded: the same flows on the outer display (Pixel 10 Pro Fold emulator and iPhone Duo simulator, folded). The reader switches to a single page.
+
+| Folded | Android (Material 3) | iOS (HIG) |
+| --- | --- | --- |
+| Reader, chrome visible | <img src=".github/images/android-folded-reader.png" width="240" alt="Android reader, folded"> | <img src=".github/images/ios-duo-folded-reader.png" width="240" alt="iOS reader on folded iPhone Duo"> |
+| More menu | <img src=".github/images/android-folded-more-menu.png" width="240" alt="Android more menu, folded"> | <img src=".github/images/ios-duo-folded-more-menu.png" width="240" alt="iOS more menu, folded"> |
+| Library | <img src=".github/images/android-folded-library.png" width="240" alt="Android library, folded"> | <img src=".github/images/ios-duo-folded-library.png" width="240" alt="iOS library, folded"> |
+| Tap the centre to show or hide the chrome | <img src=".github/images/android-folded-chrome-toggle.gif" width="240" alt="Android chrome toggle, folded"> | <img src=".github/images/ios-duo-folded-chrome-toggle.gif" width="240" alt="iOS chrome toggle, folded"> |
+| Rapid side taps merge into one multi-page turn | <img src=".github/images/android-folded-rapid-tap.gif" width="240" alt="Android rapid taps, folded"> | <img src=".github/images/ios-duo-folded-rapid-tap.gif" width="240" alt="iOS rapid taps, folded"> |
+
 ## What it does
 
 **Library.** Import files from local storage or pick them from Google Drive. Sort by recent, title

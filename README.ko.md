@@ -23,6 +23,16 @@
 | 가운데를 탭하면 크롬 표시·숨김 | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android 크롬 토글"> | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS 크롬 토글"> |
 | 빠른 좌우 탭이 한 번의 페이지 넘김으로 합쳐짐 | <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android 빠른 탭"> | <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS 빠른 탭"> |
 
+접은 화면: 같은 흐름을 바깥 화면에서 보여줍니다 (Pixel 10 Pro Fold 에뮬레이터와 iPhone Duo 시뮬레이터, 접은 상태). 리더는 한 페이지씩 표시합니다.
+
+| 접은 화면 | Android (Material 3) | iOS (HIG) |
+| --- | --- | --- |
+| 리더, 크롬 표시 | <img src=".github/images/android-folded-reader.png" width="240" alt="접은 상태의 Android 리더"> | <img src=".github/images/ios-duo-folded-reader.png" width="240" alt="접은 iPhone Duo 의 iOS 리더"> |
+| 더보기 메뉴 | <img src=".github/images/android-folded-more-menu.png" width="240" alt="접은 상태의 Android 더보기 메뉴"> | <img src=".github/images/ios-duo-folded-more-menu.png" width="240" alt="접은 상태의 iOS 더보기 메뉴"> |
+| 서재 | <img src=".github/images/android-folded-library.png" width="240" alt="접은 상태의 Android 서재"> | <img src=".github/images/ios-duo-folded-library.png" width="240" alt="접은 상태의 iOS 서재"> |
+| 가운데를 탭하면 크롬 표시·숨김 | <img src=".github/images/android-folded-chrome-toggle.gif" width="240" alt="접은 상태의 Android 크롬 토글"> | <img src=".github/images/ios-duo-folded-chrome-toggle.gif" width="240" alt="접은 상태의 iOS 크롬 토글"> |
+| 빠른 좌우 탭이 여러 페이지를 한 번에 넘기는 동작으로 합쳐짐 | <img src=".github/images/android-folded-rapid-tap.gif" width="240" alt="접은 상태의 Android 빠른 탭"> | <img src=".github/images/ios-duo-folded-rapid-tap.gif" width="240" alt="접은 상태의 iOS 빠른 탭"> |
+
 ## 무엇을 하나
 
 **서재.** 기기 저장소에서 파일을 가져오거나 Google Drive 에서 고릅니다. 최근순·제목순·형식순으로
