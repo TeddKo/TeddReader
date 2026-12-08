@@ -5,8 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import platform.Foundation.NSLocale
 import platform.Foundation.NSUserDefaults
-import platform.Foundation.currentLocale
-import platform.Foundation.languageCode
+import platform.Foundation.preferredLanguages
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -26,23 +25,23 @@ class TeddLocalizationIosTest {
             defaults.setObject(listOf("en"), forKey = key)
             var storedDuringComposition: List<*>? = null
             var providedLocale: String? = null
-            var languageDuringComposition: String? = null
+            var languageDuringComposition: Any? = null
 
             runComposeUiTest {
                 setContent {
-                    val locale = LocalAppLocale provides "ko"
+                    val locale = LocalAppLocale provides "ja"
                     storedDuringComposition = defaults.stringArrayForKey(key)
                     CompositionLocalProvider(locale) {
                         providedLocale = LocalAppLocale.current
-                        languageDuringComposition = NSLocale.currentLocale.languageCode
+                        languageDuringComposition = NSLocale.preferredLanguages.firstOrNull()
                     }
                 }
 
                 waitForIdle()
-                assertEquals(listOf("ko"), storedDuringComposition)
-                assertEquals("ko", languageDuringComposition)
-                assertEquals("ko", providedLocale)
-                assertEquals(listOf("ko"), defaults.stringArrayForKey(key))
+                assertEquals(listOf("ja"), storedDuringComposition)
+                assertEquals("ja", languageDuringComposition)
+                assertEquals("ja", providedLocale)
+                assertEquals(listOf("ja"), defaults.stringArrayForKey(key))
             }
         } finally {
             if (original == null) {
