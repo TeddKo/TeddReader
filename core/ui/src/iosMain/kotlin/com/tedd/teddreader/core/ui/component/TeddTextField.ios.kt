@@ -2,14 +2,17 @@ package com.tedd.teddreader.core.ui.component
 
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
-import io.tedd.cmp.hig.components.input.ClearButtonMode
+import io.tedd.cmp.hig.components.input.HigSearchField
+import io.tedd.cmp.hig.components.input.HigSearchFieldStyle
 import io.tedd.cmp.hig.components.input.HigTextEditor
 import io.tedd.cmp.hig.components.input.HigTextField
 import io.tedd.cmp.hig.components.input.HigTextFieldStyle
@@ -69,18 +72,18 @@ actual fun TeddTextField(
 }
 
 /**
- * iOS 구현체: IME 검색 액션에 연결된 테두리 있는 한 줄 HIG 텍스트 필드. 지우기 버튼은
- * [com.tedd.teddreader.core.ui.component.TeddSearchField]가 해석한 [trailingContent]가 맡으므로 HIG
- * 자체 지우기 버튼은 끈다.
+ * iOS 구현체: HIG 검색 필드. 돋보기와 지우기 버튼은 HIG 가 직접 그리므로 [leadingContent]와
+ * [trailingContent]는 쓰지 않으며, 활성 상태에서만 취소 버튼이 나타난다. HIG 검색 필드에는 비활성
+ * 상태가 없어 [enabled]는 반영하지 않는다.
  *
  * @param value 필드의 현재 텍스트.
  * @param onValueChange 사용자가 필드를 편집할 때마다 새 텍스트와 함께 호출된다.
- * @param modifier `fillMaxWidth()`와 48dp 최소 높이가 적용된 뒤 필드에 적용되는 modifier.
+ * @param modifier `fillMaxWidth()`가 적용된 뒤 필드에 적용되는 modifier.
  * @param placeholder [value]가 비어 있을 때 표시되는 텍스트.
- * @param enabled 필드가 입력을 받을지 여부.
- * @param onSearch IME의 검색 액션이 트리거될 때 호출된다.
- * @param leadingContent 필드의 시작 부분에 표시되는 콘텐츠.
- * @param trailingContent 필드의 끝 부분에 표시되는 콘텐츠.
+ * @param enabled 호출부 시그니처 유지를 위한 값이며 반영하지 않는다.
+ * @param onSearch 사용자가 키보드의 검색 액션을 트리거할 때 호출된다.
+ * @param leadingContent 호출부 시그니처 유지를 위한 값이며 반영하지 않는다.
+ * @param trailingContent 호출부 시그니처 유지를 위한 값이며 반영하지 않는다.
  */
 @Composable
 internal actual fun TeddSearchInput(
@@ -94,19 +97,15 @@ internal actual fun TeddSearchInput(
     trailingContent: (@Composable () -> Unit)?,
 ) {
     val state = rememberBoundTextFieldState(value, onValueChange)
+    var active by remember { mutableStateOf(false) }
 
-    HigTextField(
+    HigSearchField(
         state = state,
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = teddReaderSpacing().touchTarget),
+        modifier = modifier.fillMaxWidth(),
         placeholder = placeholder,
-        style = HigTextFieldStyle.RoundedBorder,
-        enabled = enabled,
-        clearButton = ClearButtonMode.Never,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        active = active,
+        onActiveChange = { active = it },
         onSubmit = { onSearch?.invoke() },
-        leading = leadingContent,
-        trailing = trailingContent,
+        style = HigSearchFieldStyle.Fill,
     )
 }
