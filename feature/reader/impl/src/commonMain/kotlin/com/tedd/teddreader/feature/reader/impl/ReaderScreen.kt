@@ -266,6 +266,7 @@ fun ReaderRouteScreen(
         onAutoScrollSpeedChange = viewModel::updateAutoScrollSpeed,
         onAutoScrollToggle = { viewModel.updateAutoScrollEnabled(!uiState.autoScrollConfig.enabled) },
         onGoToPage = viewModel::moveToPage,
+        onPrepareBurstPages = viewModel::prepareBurstPages,
         onMoveToLocation = viewModel::moveToLocation,
         onBrightnessOverlayAlphaChange = viewModel::updateBrightnessOverlayAlpha,
         onPageBreakerChanged = viewModel::updatePageBreaker,
@@ -321,6 +322,7 @@ fun ReaderRouteScreen(
  * @param onAutoScrollSpeedChange 자동 스크롤 속도가 확정되면 호출된다.
  * @param onAutoScrollToggle 하단 바의 자동 스크롤 토글에서 호출된다.
  * @param onGoToPage 0-기반 페이지 인덱스와 함께 호출되어 그 페이지로 이동한다.
+ * @param onPrepareBurstPages 연속 탭 누적분의 목표 페이지 콘텐츠를 이웃 슬롯으로 렌더링할 수 있게 준비하며, 준비가 끝날 때까지 중단된다.
  * @param onMoveToLocation 목차 등에서 이동할 위치와 함께 호출된다.
  * @param onBrightnessOverlayAlphaChange 밝기 오버레이의 alpha가 확정되면 호출된다.
  * @param onPageBreakerChanged pane이 텍스트 영역을 측정하여 현재 style과 viewport에 대한 page breaker를
@@ -369,6 +371,7 @@ fun ReaderScreen(
     onAutoScrollSpeedChange: (Float) -> Unit,
     onAutoScrollToggle: () -> Unit,
     onGoToPage: (Int) -> Unit,
+    onPrepareBurstPages: suspend (IntRange) -> Unit = {},
     onMoveToLocation: (ReaderLocation) -> Unit,
     onBrightnessOverlayAlphaChange: (Float) -> Unit,
     onPageBreakerChanged: (ReaderStyle, ViewportSize, ViewportSize, ReaderPageBreaker, Boolean) -> Unit = { _, _, _, _, _ -> },
@@ -427,6 +430,7 @@ fun ReaderScreen(
             onAutoScrollSpeedChange = onAutoScrollSpeedChange,
             onAutoScrollToggle = onAutoScrollToggle,
             onGoToPage = onGoToPage,
+            onPrepareBurstPages = onPrepareBurstPages,
             onMoveToLocation = onMoveToLocation,
             onBrightnessOverlayAlphaChange = onBrightnessOverlayAlphaChange,
             onPageBreakerChanged = onPageBreakerChanged,
@@ -494,6 +498,7 @@ fun ReaderScreen(
  * @param onAutoScrollSpeedChange 자동 스크롤 속도가 확정되면 호출된다.
  * @param onAutoScrollToggle 하단 바의 자동 스크롤 토글에서 호출된다.
  * @param onGoToPage 0-기반 페이지 인덱스와 함께 호출되어 그 페이지로 이동한다.
+ * @param onPrepareBurstPages 연속 탭 누적분의 목표 페이지 콘텐츠를 이웃 슬롯으로 렌더링할 수 있게 준비하며, 준비가 끝날 때까지 중단된다.
  * @param onMoveToLocation 목차 등에서 이동할 위치와 함께 호출된다.
  * @param onBrightnessOverlayAlphaChange 밝기 오버레이의 alpha가 확정되면 호출된다.
  * @param onPageBreakerChanged pane이 텍스트 영역을 측정하여 현재 style과 viewport에 대한 page breaker를
@@ -544,6 +549,7 @@ private fun ReaderContent(
     onAutoScrollSpeedChange: (Float) -> Unit,
     onAutoScrollToggle: () -> Unit,
     onGoToPage: (Int) -> Unit,
+    onPrepareBurstPages: suspend (IntRange) -> Unit = {},
     onMoveToLocation: (com.tedd.teddreader.core.common.model.ReaderLocation) -> Unit,
     onBrightnessOverlayAlphaChange: (Float) -> Unit,
     onPageBreakerChanged: (ReaderStyle, ViewportSize, ViewportSize, ReaderPageBreaker, Boolean) -> Unit,
@@ -825,6 +831,7 @@ private fun ReaderContent(
                         onPreviousPage = movePrevious,
                         onNextPage = moveNext,
                         onPageSelected = onGoToPage,
+                        onPrepareBurstPages = onPrepareBurstPages,
                         onToggleControls = onToggleControls,
                         onSideTap = hideControlsOnSideTap,
                         onDoubleTap = if (uiState.isVisualMode) {

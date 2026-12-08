@@ -186,6 +186,8 @@ private val PageAnimation.readsGestureState: Boolean
  * @param onPreviousPage 문서 시작 쪽으로의 turn이 안착하면 호출된다.
  * @param onNextPage 문서 끝 쪽으로의 turn이 안착하면 호출된다.
  * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
+ * @param onPrepareBurstPages 연속 탭 누적분의 목표 페이지들이 이웃 슬롯으로 렌더링될 수 있도록, 방출 애니메이션을
+ *   시작하기 전에 호출되어 그 페이지들의 콘텐츠 준비가 끝날 때까지 중단된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤 도중이면 호출된다.
  * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
@@ -216,6 +218,7 @@ internal fun FoundationEffectPager(
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     onPageSelected: (Int) -> Unit,
+    onPrepareBurstPages: suspend (IntRange) -> Unit = {},
     onToggleControls: () -> Unit,
     onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
@@ -333,6 +336,7 @@ internal fun FoundationEffectPager(
     val latestPageCount by rememberUpdatedState(pageCount)
     val latestPageStep by rememberUpdatedState(pageStep)
     val latestOnPageSelected by rememberUpdatedState(onPageSelected)
+    val latestOnPrepareBurstPages by rememberUpdatedState(onPrepareBurstPages)
     val latestOnMovieTransitionProgressChanged by rememberUpdatedState(onMovieTransitionProgressChanged)
     LaunchedEffect(pagerState, pageKey, renderedPageKey, pageCount, pageStep, isManualDragInProgress) {
         if (pageKey != renderedPageKey) return@LaunchedEffect
@@ -512,8 +516,13 @@ internal fun FoundationEffectPager(
     }
     val flushTapBurst: (Int) -> Unit = { count ->
         readerPagerTapBurstTarget(latestPageKey, latestPageCount, latestPageStep, count)?.let { target ->
-            if (abs(count) > 1) burstTarget = target
             tapTurnJob[0] = coroutineScope.launch {
+                if (abs(count) > 1) {
+                    withTimeoutOrNull(ReaderPagerBurstPrepareTimeoutMillis) {
+                        latestOnPrepareBurstPages(target until target + latestPageStep)
+                    }
+                    burstTarget = target
+                }
                 pagerState.animateScrollToPage(
                     page = if (count < 0) FoundationPreviousPage else FoundationNextPage,
                     animationSpec = settleAnimationSpec,
@@ -701,6 +710,8 @@ internal fun FoundationEffectPager(
  * @param onPreviousPage 뒤로 가는 curl이 완료되면 호출된다.
  * @param onNextPage 앞으로 가는 curl이 완료되면 호출된다.
  * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
+ * @param onPrepareBurstPages 연속 탭 누적분의 목표 페이지들이 이웃 슬롯으로 렌더링될 수 있도록, 방출 애니메이션을
+ *   시작하기 전에 호출되어 그 페이지들의 콘텐츠 준비가 끝날 때까지 중단된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤 도중이면 호출된다.
  * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
@@ -729,6 +740,7 @@ internal fun FoundationCurlPager(
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     onPageSelected: (Int) -> Unit,
+    onPrepareBurstPages: suspend (IntRange) -> Unit = {},
     onToggleControls: () -> Unit,
     onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
@@ -756,6 +768,7 @@ internal fun FoundationCurlPager(
         onPreviousPage = onPreviousPage,
         onNextPage = onNextPage,
         onPageSelected = onPageSelected,
+        onPrepareBurstPages = onPrepareBurstPages,
         onToggleControls = onToggleControls,
         onSideTap = onSideTap,
         onDoubleTap = onDoubleTap,

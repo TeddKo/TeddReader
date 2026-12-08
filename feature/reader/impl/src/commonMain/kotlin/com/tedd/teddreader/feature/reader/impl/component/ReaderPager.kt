@@ -72,6 +72,8 @@ import kotlin.math.min
  * @param onNextPage 문서 끝 쪽으로 한 걸음 이동하기 위해 호출된다.
  * @param onPageSelected 직접 선택된 페이지 인덱스와 함께 호출된다([ReaderScrollPager]의 앵커 보고에
  *   쓰인다).
+ * @param onPrepareBurstPages 연속 탭 누적분의 목표 페이지들이 이웃 슬롯으로 렌더링될 수 있도록, 방출 애니메이션을
+ *   시작하기 전에 호출되어 그 페이지들의 콘텐츠 준비가 끝날 때까지 중단된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤이 활성화된 동안 어떤 탭이든
  *   발생하면 호출된다.
  * @param onSideTap 탭이 페이지 turn으로 이어지는 turn 영역에 떨어졌을 때 호출된다.
@@ -109,6 +111,7 @@ internal fun ReaderPager(
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     onPageSelected: (Int) -> Unit,
+    onPrepareBurstPages: suspend (IntRange) -> Unit = {},
     onToggleControls: () -> Unit,
     onSideTap: () -> Unit = {},
     onDoubleTap: ((Offset) -> Unit)?,
@@ -173,6 +176,7 @@ internal fun ReaderPager(
                 onPreviousPage = onPreviousPage,
                 onNextPage = onNextPage,
                 onPageSelected = onPageSelected,
+                onPrepareBurstPages = onPrepareBurstPages,
                 onToggleControls = onToggleControls,
                 onSideTap = onSideTap,
                 onDoubleTap = onDoubleTap,
@@ -209,6 +213,7 @@ internal fun ReaderPager(
                 onPreviousPage = onPreviousPage,
                 onNextPage = onNextPage,
                 onPageSelected = onPageSelected,
+                onPrepareBurstPages = onPrepareBurstPages,
                 onToggleControls = onToggleControls,
                 onSideTap = onSideTap,
                 onDoubleTap = onDoubleTap,
@@ -973,3 +978,6 @@ private const val PreviousTapZoneRatio = 0.28f
 
 /** pager 전체 길이 중, 시작 가장자리로부터 이 비율을 넘어서면 [handleTap]이 탭을 "다음"으로 취급한다. */
 private const val NextTapZoneRatio = 0.72f
+
+/** 연속 탭 누적분 목표 페이지의 콘텐츠 준비를 기다리는 최대 시간(ms). 넘기면 준비된 만큼만으로 애니메이션을 시작한다. */
+internal const val ReaderPagerBurstPrepareTimeoutMillis = 500L
