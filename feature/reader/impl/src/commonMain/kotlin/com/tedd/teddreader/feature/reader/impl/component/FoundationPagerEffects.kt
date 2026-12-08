@@ -467,6 +467,26 @@ internal fun FoundationEffectPager(
         )
     }
 
+    /**
+     * 탭 turn이 진행되는 동안 도착한 탭을 순서대로 쌓아 두는 대기열. turn 진행 중에 같은 방향의
+     * `animateScrollToPage`를 다시 시작하면 직전 애니메이션이 취소된 채 같은 슬롯으로 되돌아가
+     * 페이지는 한 번만 넘어가고 애니메이션만 반복되므로, 안착과 가운데 복귀가 끝난 뒤 하나씩 꺼내 실행한다.
+     */
+    val pendingTapActions = remember { mutableListOf<FoundationPagerTapAction>() }
+    val startTapTurn: (FoundationPagerTapAction) -> Unit = { action ->
+        coroutineScope.launch {
+            pagerState.animateScrollToPage(
+                page = if (action == FoundationPagerTapAction.Previous) FoundationPreviousPage else FoundationNextPage,
+                animationSpec = settleAnimationSpec,
+            )
+        }
+    }
+    LaunchedEffect(renderedPageKey) {
+        val action = pendingTapActions.removeFirstOrNull() ?: return@LaunchedEffect
+        val available = if (action == FoundationPagerTapAction.Previous) previousPage != null else canGoForward
+        if (available) startTapTurn(action) else pendingTapActions.clear()
+    }
+
     val tapModifier = Modifier.pointerInput(axis, pagerState, isAutoScrollEnabled, onToggleControls, onDoubleTap, previousPage, nextPage, canRequestNextPage) {
         detectTapGestures(
             onDoubleTap = onDoubleTap,
@@ -476,29 +496,18 @@ internal fun FoundationEffectPager(
                 } else {
                     val primary = if (axis == FoundationPagerAxis.Horizontal) position.x else position.y
                     val extent = if (axis == FoundationPagerAxis.Horizontal) size.width else size.height
-                    when (
-                        foundationPagerTapAction(
-                            primary = primary,
-                            extent = extent,
-                            hasPreviousPage = previousPage != null,
-                            hasNextPage = canGoForward,
-                        )
-                    ) {
-                        FoundationPagerTapAction.Previous -> coroutineScope.launch {
-                            pagerState.animateScrollToPage(
-                                page = FoundationPreviousPage,
-                                animationSpec = settleAnimationSpec,
-                            )
-                        }
-
-                        FoundationPagerTapAction.Next -> coroutineScope.launch {
-                            pagerState.animateScrollToPage(
-                                page = FoundationNextPage,
-                                animationSpec = settleAnimationSpec,
-                            )
-                        }
-
-                        FoundationPagerTapAction.ToggleControls -> onToggleControls()
+                    val action = foundationPagerTapAction(
+                        primary = primary,
+                        extent = extent,
+                        hasPreviousPage = previousPage != null,
+                        hasNextPage = canGoForward,
+                    )
+                    if (action == FoundationPagerTapAction.ToggleControls) {
+                        onToggleControls()
+                    } else if (pagerState.isScrollInProgress || pagerState.currentPage != FoundationCenterPage) {
+                        pendingTapActions.add(action)
+                    } else {
+                        startTapTurn(action)
                     }
                 }
             },
