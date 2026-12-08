@@ -35,6 +35,8 @@ import com.tedd.teddreader.core.common.model.PageAnimation
 import com.tedd.teddreader.core.common.model.PageTurnMode
 import com.tedd.teddreader.feature.reader.impl.autoScrollDistancePx
 import com.tedd.teddreader.feature.reader.impl.autoScrollLineDelayMillis
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -167,6 +169,7 @@ internal fun ReaderPager(
                 onPageMoveRequestConsumed = onPageMoveRequestConsumed,
                 onPreviousPage = onPreviousPage,
                 onNextPage = onNextPage,
+                onPageSelected = onPageSelected,
                 onToggleControls = onToggleControls,
                 onDoubleTap = onDoubleTap,
                 isAutoScrollEnabled = isAutoScrollEnabled,
@@ -201,6 +204,7 @@ internal fun ReaderPager(
                 onPageMoveRequestConsumed = onPageMoveRequestConsumed,
                 onPreviousPage = onPreviousPage,
                 onNextPage = onNextPage,
+                onPageSelected = onPageSelected,
                 onToggleControls = onToggleControls,
                 onDoubleTap = onDoubleTap,
                 isAutoScrollEnabled = isAutoScrollEnabled,
@@ -753,6 +757,75 @@ internal fun readerPagerRequestedPage(
     pageStep: Int,
     movement: ReaderPageMovement,
 ): Int? = readerPagerAdjacentPage(currentPage, pageCount, pageStep, movement.pageOffset)
+
+/**
+ * 연속 탭으로 누적된 순이동 횟수를 한 번에 이동할 목표 페이지로 환산한다. 앞으로는 문서 끝을 넘지 않는
+ * 마지막 spread 앵커까지, 뒤로는 첫 페이지까지로 제한되어 이동 결과가 항상 문서 범위 안에 있다.
+ *
+ * @param currentPage 이동을 시작할 페이지.
+ * @param pageCount 지금까지 알려진 전체 페이지 수.
+ * @param pageStep 탭 한 번이 몇 페이지를 아우르는지.
+ * @param netTaps 앞쪽 탭을 +1, 뒤쪽 탭을 -1로 합산한 순이동 횟수.
+ * @return 목표 페이지 인덱스, 또는 이동할 곳이 없으면 null.
+ */
+internal fun readerPagerTapBurstTarget(
+    currentPage: Int,
+    pageCount: Int,
+    pageStep: Int,
+    netTaps: Int,
+): Int? {
+    if (netTaps == 0 || pageCount <= 0 || currentPage !in 0 until pageCount) return null
+    val step = pageStep.coerceAtLeast(1)
+    val target = if (netTaps < 0) {
+        (currentPage + netTaps * step).coerceAtLeast(0)
+    } else {
+        currentPage + min(netTaps, (pageCount - 1 - currentPage) / step) * step
+    }
+    return target.takeIf { it != currentPage }
+}
+
+/**
+ * 연속 탭을 방향별 순횟수로만 합산해 두었다가, 마지막 탭 뒤 [ReaderTapBurstQuietMillis]가 지나고
+ * 진행 중이던 turn까지 끝나면 누적분을 한 번에 넘겨 주는 누산기. 첫 탭의 turn만 즉시 실행하고 이후
+ * 탭은 숫자로만 쌓으므로, 진행 중인 turn을 새 탭이 취소해 완료 콜백이 사라지는 일이 없다.
+ *
+ * @param scope 대기 코루틴을 실행할 범위.
+ */
+internal class ReaderTapBurst(private val scope: CoroutineScope) {
+    private var net = 0
+    private var job: Job? = null
+
+    /** 합산 대기 중이거나 누적분 전달을 기다리는 중이면 true. */
+    val isPending: Boolean get() = job?.isActive == true
+
+    /**
+     * 탭 하나를 합산하고 대기 시간을 처음부터 다시 잰다.
+     *
+     * @param sign 앞쪽 탭이면 +1, 뒤쪽 탭이면 -1, 이미 즉시 실행된 첫 탭이면 0.
+     * @param awaitIdle 진행 중인 turn이 끝나고 페이지가 반영될 때까지 기다리는 함수.
+     * @param flush 순이동 횟수가 0이 아닐 때 한 번 호출된다.
+     */
+    fun tap(sign: Int, awaitIdle: suspend () -> Unit, flush: (Int) -> Unit) {
+        net += sign
+        job?.cancel()
+        job = scope.launch {
+            delay(ReaderTapBurstQuietMillis)
+            awaitIdle()
+            val count = net
+            net = 0
+            if (count != 0) flush(count)
+        }
+    }
+
+    /** 누적분과 대기 중인 전달을 버린다. */
+    fun clear() {
+        net = 0
+        job?.cancel()
+    }
+}
+
+/** 마지막 탭 뒤 연속 탭이 끝난 것으로 보는 무입력 시간(ms). */
+private const val ReaderTapBurstQuietMillis = 300L
 
 
 internal fun readerPagerCanAdvanceForward(

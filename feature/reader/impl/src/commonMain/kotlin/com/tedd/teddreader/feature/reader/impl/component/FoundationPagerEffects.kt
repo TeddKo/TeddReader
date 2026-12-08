@@ -58,7 +58,6 @@ import com.tedd.teddreader.feature.reader.impl.autoScrollLineDelayMillis
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -186,6 +185,7 @@ private val PageAnimation.readsGestureState: Boolean
  *   곳이 없다고 확인된 뒤 호출된다.
  * @param onPreviousPage 문서 시작 쪽으로의 turn이 안착하면 호출된다.
  * @param onNextPage 문서 끝 쪽으로의 turn이 안착하면 호출된다.
+ * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤 도중이면 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 turn을 구동하고 있는지 여부.
@@ -214,6 +214,7 @@ internal fun FoundationEffectPager(
     onPageMoveRequestConsumed: (Int) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
+    onPageSelected: (Int) -> Unit,
     onToggleControls: () -> Unit,
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
@@ -471,27 +472,25 @@ internal fun FoundationEffectPager(
     }
 
     /**
-     * 탭으로 요청된 turn을 도착 순서대로 하나씩 실행하는 대기열. turn 진행 중에 같은 방향의
-     * `animateScrollToPage`를 다시 시작하면 직전 애니메이션이 취소된 채 같은 슬롯으로 되돌아가 페이지는
-     * 한 번만 넘어가므로, 한 turn이 안착하고 가운데 복귀까지 끝난 뒤에 다음 탭을 꺼내 실행한다.
+     * 탭 연속 입력의 누산기와 첫 탭 turn의 작업. 첫 탭만 곧바로 turn을 시작하고, 그 turn이 끝나기 전이나
+     * 연속 입력이 이어지는 동안의 탭은 [tapBurst]에 횟수로만 합산되어 멈춘 뒤 한 번에 이동한다.
      */
-    val tapQueue = remember { Channel<FoundationPagerTapAction>(Channel.UNLIMITED) }
-    val latestPreviousPage by rememberUpdatedState(previousPage)
-    val latestCanGoForward by rememberUpdatedState(canGoForward)
-    LaunchedEffect(pagerState) {
-        for (action in tapQueue) {
-            val isPrevious = action == FoundationPagerTapAction.Previous
-            if (if (isPrevious) latestPreviousPage == null else !latestCanGoForward) continue
-            val renderedKeyAtStart = renderedPageKey
-            pagerState.animateScrollToPage(
-                page = if (isPrevious) FoundationPreviousPage else FoundationNextPage,
-                animationSpec = settleAnimationSpec,
-            )
-            withTimeoutOrNull(FoundationPagerTurnSettleTimeoutMillis) {
-                snapshotFlow { Triple(renderedPageKey, pagerState.currentPage, pagerState.isScrollInProgress) }
-                    .first { (key, page, inProgress) -> key != renderedKeyAtStart && page == FoundationCenterPage && !inProgress }
-            }
+    val tapBurst = remember { ReaderTapBurst(coroutineScope) }
+    val tapTurnJob = remember { arrayOfNulls<Job>(1) }
+    val latestPageKey by rememberUpdatedState(pageKey)
+    val latestPageCount by rememberUpdatedState(pageCount)
+    val latestPageStep by rememberUpdatedState(pageStep)
+    val latestOnPageSelected by rememberUpdatedState(onPageSelected)
+    val awaitTapTurnIdle: suspend () -> Unit = {
+        tapTurnJob[0]?.join()
+        withTimeoutOrNull(FoundationPagerTurnSettleTimeoutMillis) {
+            snapshotFlow { pagerState.currentPage == FoundationCenterPage && !pagerState.isScrollInProgress }
+                .first { it }
         }
+    }
+    val flushTapBurst: (Int) -> Unit = { count ->
+        readerPagerTapBurstTarget(latestPageKey, latestPageCount, latestPageStep, count)
+            ?.let(latestOnPageSelected)
     }
 
     val tapModifier = Modifier.pointerInput(axis, pagerState, isAutoScrollEnabled, onToggleControls, onDoubleTap, previousPage, nextPage, canRequestNextPage) {
@@ -512,7 +511,22 @@ internal fun FoundationEffectPager(
                     if (action == FoundationPagerTapAction.ToggleControls) {
                         onToggleControls()
                     } else {
-                        tapQueue.trySend(action)
+                        val isPrevious = action == FoundationPagerTapAction.Previous
+                        val isTurnRunning = tapBurst.isPending || pagerState.isScrollInProgress ||
+                            pagerState.currentPage != FoundationCenterPage
+                        if (!isTurnRunning) {
+                            tapTurnJob[0] = coroutineScope.launch {
+                                pagerState.animateScrollToPage(
+                                    page = if (isPrevious) FoundationPreviousPage else FoundationNextPage,
+                                    animationSpec = settleAnimationSpec,
+                                )
+                            }
+                        }
+                        tapBurst.tap(
+                            sign = if (isTurnRunning) (if (isPrevious) -1 else 1) else 0,
+                            awaitIdle = awaitTapTurnIdle,
+                            flush = flushTapBurst,
+                        )
                     }
                 }
             },
@@ -661,6 +675,7 @@ internal fun FoundationEffectPager(
  *   곳이 없다고 확인된 뒤 호출된다.
  * @param onPreviousPage 뒤로 가는 curl이 완료되면 호출된다.
  * @param onNextPage 앞으로 가는 curl이 완료되면 호출된다.
+ * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나, 자동 스크롤 도중이면 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 turn을 구동하고 있는지 여부.
@@ -687,6 +702,7 @@ internal fun FoundationCurlPager(
     onPageMoveRequestConsumed: (Int) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
+    onPageSelected: (Int) -> Unit,
     onToggleControls: () -> Unit,
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
@@ -712,6 +728,7 @@ internal fun FoundationCurlPager(
         onPageMoveRequestConsumed = onPageMoveRequestConsumed,
         onPreviousPage = onPreviousPage,
         onNextPage = onNextPage,
+        onPageSelected = onPageSelected,
         onToggleControls = onToggleControls,
         onDoubleTap = onDoubleTap,
         isAutoScrollEnabled = isAutoScrollEnabled,

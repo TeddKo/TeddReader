@@ -114,6 +114,7 @@ import kotlin.math.sin
  *   없다고 확인된 뒤 호출된다.
  * @param onPreviousPage 뒤로 가는 curl이 완료되면 호출된다.
  * @param onNextPage 앞으로 가는 curl이 완료되면 호출된다.
+ * @param onPageSelected 연속 탭이 멈춘 뒤 누적된 이동분을 한 번에 반영할 목표 페이지 인덱스와 함께 호출된다.
  * @param onToggleControls 탭이 두 turn 영역 바깥에 떨어지거나 자동 스크롤 도중이면 호출된다.
  * @param onDoubleTap 더블 탭 시 탭 위치와 함께 호출된다; null이면 이를 비활성화한다.
  * @param isAutoScrollEnabled 자동 스크롤이 현재 turn을 구동하고 있는지 여부.
@@ -140,6 +141,7 @@ internal fun FoundationPagerCurlReferenceImpl(
     onPageMoveRequestConsumed: (Int) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
+    onPageSelected: (Int) -> Unit,
     onToggleControls: () -> Unit,
     onDoubleTap: ((Offset) -> Unit)?,
     isAutoScrollEnabled: Boolean,
@@ -233,9 +235,11 @@ internal fun FoundationPagerCurlReferenceImpl(
             }
         }
 
-        val queuedTapDirections = remember { mutableListOf<FoundationReferenceCurlDirection>() }
-        val latestCanGoForward by rememberUpdatedState(canGoForward)
-        val latestCanGoBackward by rememberUpdatedState(canGoBackward)
+        val tapBurst = remember { ReaderTapBurst(scope) }
+        val latestPageKey by rememberUpdatedState(pageKey)
+        val latestPageCount by rememberUpdatedState(pageCount)
+        val latestPageStep by rememberUpdatedState(pageStep)
+        val latestOnPageSelected by rememberUpdatedState(onPageSelected)
 
         fun animateTap(
             direction: FoundationReferenceCurlDirection,
@@ -279,7 +283,7 @@ internal fun FoundationPagerCurlReferenceImpl(
                         if (completed) {
                             complete(direction)
                         } else {
-                            queuedTapDirections.clear()
+                            tapBurst.clear()
                             edge.snapTo(start)
                             pagerState.scrollToPage(FoundationReferenceCenterPage)
                         }
@@ -290,19 +294,25 @@ internal fun FoundationPagerCurlReferenceImpl(
                     withTimeoutOrNull(FoundationReferenceTurnSettleTimeoutMillis) {
                         snapshotFlow { renderedPageKey }.first { it != renderedKeyAtStart }
                     }
-                    val queued = queuedTapDirections.removeFirstOrNull()
-                    val available = when (queued) {
-                        FoundationReferenceCurlDirection.Forward -> latestCanGoForward
-                        FoundationReferenceCurlDirection.Backward -> latestCanGoBackward
-                        null -> false
-                    }
-                    if (queued != null && available) animateTap(queued) else queuedTapDirections.clear()
                 }
             }
         }
 
         fun animateQueuedTap(direction: FoundationReferenceCurlDirection) {
-            if (animationJob?.isActive == true) queuedTapDirections.add(direction) else animateTap(direction)
+            val isTurnRunning = tapBurst.isPending || animationJob?.isActive == true
+            if (!isTurnRunning) animateTap(direction)
+            tapBurst.tap(
+                sign = when {
+                    !isTurnRunning -> 0
+                    direction == FoundationReferenceCurlDirection.Forward -> 1
+                    else -> -1
+                },
+                awaitIdle = { animationJob?.join() },
+                flush = { count ->
+                    readerPagerTapBurstTarget(latestPageKey, latestPageCount, latestPageStep, count)
+                        ?.let(latestOnPageSelected)
+                },
+            )
         }
 
         LaunchedEffect(pageKey, pageStep, axis, leafSize, style) {
@@ -358,7 +368,7 @@ internal fun FoundationPagerCurlReferenceImpl(
                             canGoForward = canGoForward,
                             canGoBackward = canGoBackward,
                             onDragStart = {
-                                queuedTapDirections.clear()
+                                tapBurst.clear()
                                 animationJob?.cancel()
                             },
                             onDragEdgeChange = { activeDrag = it },

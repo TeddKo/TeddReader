@@ -301,4 +301,21 @@ class ReaderPagerPageTargetTest {
             foundationPagerTapAction(primary = 50f, extent = 100, hasPreviousPage = false, hasNextPage = false),
         )
     }
+
+    /**
+     * [readerPagerTapBurstTarget]이 순이동 횟수를 spread 스텝 단위의 목표로 환산하고, 앞으로는 마지막
+     * 앵커, 뒤로는 첫 페이지로 제한하며, 상쇄되었거나 이동할 곳이 없으면 null을 반환하는지 검증한다.
+     */
+    @Test
+    fun tapBurstTargetFollowsStepAndClampsToDocumentBounds() {
+        assertEquals(10, readerPagerTapBurstTarget(0, 20, 2, 5))
+        assertEquals(3, readerPagerTapBurstTarget(5, 20, 2, -1))
+        assertEquals(0, readerPagerTapBurstTarget(3, 20, 2, -5))
+        assertEquals(18, readerPagerTapBurstTarget(14, 20, 2, 9))
+        assertEquals(8, readerPagerTapBurstTarget(5, 9, 1, 9 - 5 + 4))
+        assertNull(readerPagerTapBurstTarget(5, 20, 2, 0))
+        assertNull(readerPagerTapBurstTarget(0, 20, 2, -3))
+        assertNull(readerPagerTapBurstTarget(18, 20, 2, 2))
+        assertNull(readerPagerTapBurstTarget(0, 0, 2, 3))
+    }
 }
