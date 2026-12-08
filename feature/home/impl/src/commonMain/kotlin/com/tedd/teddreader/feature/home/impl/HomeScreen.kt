@@ -56,7 +56,10 @@ import com.tedd.teddreader.core.designsystem.teddReaderIconography
 import com.tedd.teddreader.core.designsystem.teddReaderMotion
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
+import com.tedd.teddreader.core.ui.component.TeddBarActionButton
+import com.tedd.teddreader.core.ui.component.TeddBarAction
 import com.tedd.teddreader.core.ui.component.TeddAlertDialog
+import com.tedd.teddreader.core.ui.component.TeddBackButton
 import com.tedd.teddreader.core.ui.component.TeddButton
 import com.tedd.teddreader.core.ui.component.TeddButtonEmphasis
 import com.tedd.teddreader.core.ui.component.TeddCard
@@ -65,7 +68,6 @@ import com.tedd.teddreader.core.ui.component.TeddEmptyState
 import com.tedd.teddreader.core.ui.component.TeddErrorBanner
 import com.tedd.teddreader.core.ui.component.TeddFullScreenLoadingIndicator
 import com.tedd.teddreader.core.ui.component.TeddIcon
-import com.tedd.teddreader.core.ui.component.TeddIconButton
 import com.tedd.teddreader.core.ui.component.TeddListItem
 import com.tedd.teddreader.core.ui.component.TeddScaffold
 import com.tedd.teddreader.core.ui.component.TeddSection
@@ -640,34 +642,21 @@ private fun SelectionTopBar(
         title = stringResource(Res.string.home_selection_count, selectedCount),
         modifier = modifier,
         navigationIcon = {
-            TeddIconButton(
-                onClick = onCancelClick,
-                contentDescription = stringResource(Res.string.cancel),
-            ) {
-                TeddIcon(imageVector = TeddIcons.Back, contentDescription = null)
-            }
+            TeddBackButton(onClick = onCancelClick, contentDescription = stringResource(Res.string.cancel))
         },
         actions = {
-            TeddIconButton(
+            TeddBarActionButton(
+                action = if (bookmarkTarget) TeddBarAction.BookmarkFilled else TeddBarAction.Bookmark,
                 onClick = onBookmarkClick,
                 contentDescription = bookmarkDescription,
-            ) {
-                TeddIcon(
-                    imageVector = if (bookmarkTarget) TeddIcons.BookmarkFilled else TeddIcons.BookmarkOutline,
-                    contentDescription = null,
-                    tint = colors.primary,
-                )
-            }
-            TeddIconButton(
+                tint = colors.primary,
+            )
+            TeddBarActionButton(
+                action = TeddBarAction.Delete,
                 onClick = onDeleteClick,
                 contentDescription = stringResource(Res.string.delete),
-            ) {
-                TeddIcon(
-                    imageVector = TeddIcons.Delete,
-                    contentDescription = null,
-                    tint = colors.error,
-                )
-            }
+                tint = colors.error,
+            )
         },
     )
 }

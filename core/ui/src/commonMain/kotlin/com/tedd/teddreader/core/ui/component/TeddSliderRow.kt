@@ -15,6 +15,8 @@ import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
 import com.tedd.teddreader.core.ui.LocalTeddContentColor
+import com.tedd.teddreader.core.ui.teddOnSurfaceColor
+import com.tedd.teddreader.core.ui.teddSurfaceFill
 
 /**
  * [TeddSlider]에 제목과 선택적 포맷된 값(예: "18sp")으로 라벨을 붙이는 설정 행으로, 이들을 쌓아
@@ -56,10 +58,10 @@ fun TeddSliderRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.surface)
+            .background(teddSurfaceFill(colors.surface))
             .padding(resolvedContentPadding),
     ) {
-        CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
+        CompositionLocalProvider(LocalTeddContentColor provides teddOnSurfaceColor()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TeddText(
                     text = title,

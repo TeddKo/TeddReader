@@ -66,6 +66,17 @@ internal fun readerSpreadGutterDp(fold: DisplayFold?, defaultGutterDp: Float): F
  */
 private fun DisplayFold.isBookSpine(): Boolean = isVertical && isSeparating
 
+/**
+ * 창 왼쪽에서 [leftDp]만큼 안쪽으로 들어간 레이아웃 기준으로 이 폴드의 좌표를 옮긴다. 수직 폴드만 가로
+ * 좌표를 가지므로 수평 폴드는 그대로 둔다.
+ *
+ * @receiver 창 좌표 기준의 폴드.
+ * @param leftDp 레이아웃이 창 왼쪽에서 들어간 폭(dp).
+ * @return 레이아웃 좌표 기준의 폴드.
+ */
+internal fun DisplayFold.insetFromLeft(leftDp: Float): DisplayFold =
+    if (isVertical) copy(startDp = startDp - leftDp, endDp = endDp - leftDp) else this
+
 /** spread를 기울일 힌지가 없을 때 [readerSpreadLeftWeight]가 대체값으로 쓰는, 균등한 50/50 분할. */
 private const val BalancedSpreadWeight = 0.5f
 

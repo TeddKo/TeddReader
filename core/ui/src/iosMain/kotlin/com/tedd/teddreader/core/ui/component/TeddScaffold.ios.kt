@@ -2,8 +2,13 @@ package com.tedd.teddreader.core.ui.component
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -57,6 +62,16 @@ actual fun TeddScaffold(
     }
 }
 
-/** iOS 구현체: 시스템 바 영역([WindowInsets.Companion.systemBars])을 기본 콘텐츠 인셋으로 쓴다. */
+/**
+ * iOS 구현체: 시스템 바 영역([WindowInsets.Companion.systemBars])에 safe area 의 좌우 인셋을 더한 기본
+ * 콘텐츠 인셋. iPhone Duo 안쪽 화면처럼 상태 표시줄이 끝 가장자리 세로 열을 차지해도 본문이 그 밑에 깔리지
+ * 않는다.
+ */
 @Composable
-internal actual fun teddScaffoldWindowInsets(): WindowInsets = WindowInsets.systemBars
+internal actual fun teddScaffoldWindowInsets(): WindowInsets =
+    WindowInsets.systemBars.union(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+
+/** iOS 구현체: 상태 바 상단 인셋에 safe area 의 좌우 인셋을 더해 끝쪽 버튼이 상태 표시줄 열을 비키게 한다. */
+@Composable
+internal actual fun teddTopBarWindowInsets(): WindowInsets =
+    WindowInsets.statusBars.only(WindowInsetsSides.Top).union(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))

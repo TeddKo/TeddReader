@@ -8,6 +8,18 @@ import kotlin.test.assertEquals
 
 class ReaderSpreadLayoutTest {
     @Test
+    fun verticalFoldShiftsWithTheLeftInset() {
+        assertEquals(bookSpine(startDp = 218f, endDp = 222f), bookSpine(startDp = 258f, endDp = 262f).insetFromLeft(40f))
+    }
+
+    @Test
+    fun horizontalFoldIgnoresTheLeftInset() {
+        val tabletop = bookSpine(startDp = 300f, endDp = 320f).copy(isVertical = false)
+
+        assertEquals(tabletop, tabletop.insetFromLeft(40f))
+    }
+
+    @Test
     fun separatingVerticalFoldOpensASpreadEvenBelowTheWidthBoundary() {
         assertEquals(2, readerPaneCount(widthDp = 520f, heightDp = 700f, fold = bookSpine(startDp = 258f, endDp = 262f)))
     }

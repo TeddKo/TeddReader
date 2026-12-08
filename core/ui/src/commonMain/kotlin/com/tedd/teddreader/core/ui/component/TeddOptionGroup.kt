@@ -16,6 +16,8 @@ import com.tedd.teddreader.core.designsystem.teddReaderColors
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
 import com.tedd.teddreader.core.ui.LocalTeddContentColor
+import com.tedd.teddreader.core.ui.teddOnSurfaceColor
+import com.tedd.teddreader.core.ui.teddSurfaceFill
 
 /**
  * 관련된 설정 행들(보통 [TeddRadioRow]/[TeddSwitchRow]/[TeddCheckboxRow]/[TeddSliderRow])을 선택적
@@ -73,9 +75,9 @@ fun TeddOptionGroup(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.surface),
+            .background(teddSurfaceFill(colors.surface)),
     ) {
-        CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
+        CompositionLocalProvider(LocalTeddContentColor provides teddOnSurfaceColor()) {
             if (title != null || description != null) {
                 Column(
                     modifier = Modifier

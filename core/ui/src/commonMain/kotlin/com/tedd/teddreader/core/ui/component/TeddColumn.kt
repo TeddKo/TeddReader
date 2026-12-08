@@ -19,6 +19,8 @@ import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderStroke
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
 import com.tedd.teddreader.core.ui.LocalTeddContentColor
+import com.tedd.teddreader.core.ui.teddOnSurfaceColor
+import com.tedd.teddreader.core.ui.teddSurfaceFill
 
 /**
  * 앱의 카드 서피스: 모든 리스트 행과 패널이 놓이는, 클립되고 테두리가 있는 하나의 컨테이너.
@@ -42,10 +44,10 @@ fun TeddCard(
     Column(
         modifier = modifier
             .clip(shape)
-            .background(colors.surfaceContainerLow)
+            .background(teddSurfaceFill(colors.surfaceContainerLow))
             .border(BorderStroke(strokeWidth, colors.outlineVariant), shape),
     ) {
-        CompositionLocalProvider(LocalTeddContentColor provides teddReaderColors().onSurface) {
+        CompositionLocalProvider(LocalTeddContentColor provides teddOnSurfaceColor()) {
             content()
         }
     }

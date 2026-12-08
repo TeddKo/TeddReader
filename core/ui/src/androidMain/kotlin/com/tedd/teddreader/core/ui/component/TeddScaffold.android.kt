@@ -2,6 +2,9 @@ package com.tedd.teddreader.core.ui.component
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
@@ -40,3 +43,7 @@ actual fun TeddScaffold(
 /** Android 구현체: Material 스캐폴드의 기본 콘텐츠 인셋 [ScaffoldDefaults.contentWindowInsets]. */
 @Composable
 internal actual fun teddScaffoldWindowInsets(): WindowInsets = ScaffoldDefaults.contentWindowInsets
+
+/** Android 구현체: 상태 바의 상단 인셋. */
+@Composable
+internal actual fun teddTopBarWindowInsets(): WindowInsets = WindowInsets.statusBars.only(WindowInsetsSides.Top)

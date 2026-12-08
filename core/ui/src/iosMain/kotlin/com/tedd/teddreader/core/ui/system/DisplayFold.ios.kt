@@ -21,22 +21,22 @@ actual fun rememberDisplayFold(): DisplayFold? {
 }
 
 /**
- * [HigFoldState]를 [DisplayFold]로 변환한다. 콘텐츠를 가리는 occlusion 영역을 우선하고 없으면
- * 콘텐츠가 나뉘는 division 영역을 폴드 경계로 취한다. 영역의 높이가 너비 이상이면 수직 폴드로 본다.
- * 자세가 [HigPosture.HalfOpened]이거나 division 영역이 있으면 물리적으로 분리된 폴드로 본다.
+ * [HigFoldState]를 [DisplayFold]로 변환한다. 콘텐츠가 둘로 나뉘는 division 영역만 폴드 경계로 취하며
+ * 분리 폴드로 본다. occlusion 영역은 상태 표시줄 캡슐·카메라처럼 화면 일부를 가리는 시스템 요소라
+ * 폴드로 보지 않고, 그 회피는 safe area 인셋의 몫이다. 영역의 높이가 너비 이상이면 수직 폴드로 본다.
  *
  * @param state 윈도우 좌표(px)로 표현된 폴드 상태.
  * @param density px를 dp로 바꾸는 화면 밀도 배율.
- * @return 영역이 없거나 자세가 [HigPosture.Closed]이면 null. 그렇지 않으면 dp 단위 [DisplayFold].
+ * @return division 영역이 없거나 자세가 [HigPosture.Closed]이면 null. 그렇지 않으면 dp 단위 [DisplayFold].
  */
 internal fun displayFoldFrom(state: HigFoldState, density: Float): DisplayFold? {
     if (state.posture == HigPosture.Closed) return null
-    val region = state.occlusions.firstOrNull() ?: state.divisions.firstOrNull() ?: return null
+    val region = state.divisions.firstOrNull() ?: return null
     val isVertical = region.height >= region.width
     return DisplayFold(
         startDp = (if (isVertical) region.left else region.top) / density,
         endDp = (if (isVertical) region.right else region.bottom) / density,
         isVertical = isVertical,
-        isSeparating = state.posture == HigPosture.HalfOpened || state.divisions.isNotEmpty(),
+        isSeparating = true,
     )
 }

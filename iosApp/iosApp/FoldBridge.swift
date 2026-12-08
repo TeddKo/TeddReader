@@ -36,6 +36,7 @@ final class FoldBridge: NSObject, HigFoldBridge {
     }
 
     func attach(sink: HigFoldSink) {
+        detach()
         self.sink = sink
         guard let host else { return }
         let probe = FoldProbeView(frame: host.bounds)
