@@ -30,6 +30,14 @@ class EpubCssEngineTest {
         assertNull(sheet.declarationsFor(listOf(element("p"))).textAlign)
     }
 
+    /** 여러 줄에 걸친 블록 주석 안의 규칙은 무시되고 주석 밖의 규칙만 적용된다. */
+    @Test
+    fun aMultiLineCommentHidesTheRulesInsideIt() {
+        val sheet = css("/* 첫 줄\n h1 { text-align: right }\n끝 */\nh1 { text-align: center }")
+
+        assertEquals("center", sheet.declarationsFor(listOf(element("h1"))).textAlign)
+    }
+
     /** 클래스 셀렉터는 태그와 무관하게 그 클래스를 가진 모든 요소에 스타일을 적용한다. */
     @Test
     fun aClassRuleStylesAnyTagCarryingIt() {
