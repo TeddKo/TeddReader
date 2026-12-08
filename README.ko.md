@@ -1,7 +1,7 @@
 # TeddReader
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF?logo=kotlin&logoColor=white)
-![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.11.1-4285F4)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white)
+![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-lightgrey)
 ![minSdk](https://img.shields.io/badge/minSdk-24-3DDC84)
 
@@ -11,6 +11,18 @@
 열면 어디까지 읽었는지 기억합니다. Android 와 iOS 가 같은 Kotlin 코드와 같은 Compose UI 를
 공유하며, 어디에도 업로드하지 않고 계정을 만들 필요도 없습니다.
 
+## 스크린샷
+
+같은 앱, 같은 Kotlin 코드에 네이티브 룩이 둘입니다. Android 는 Material 3 (Pixel 10 Pro Fold 에뮬레이터, 펼친 상태), iOS 는 Apple HIG Liquid Glass 스타일 (iPhone Duo 시뮬레이터, 펼친 상태)이며 둘 다 샘플 책을 두 페이지 펼침으로 보여줍니다.
+
+| | Android (Material 3) | iOS (HIG) |
+| --- | --- | --- |
+| 리더, 크롬 표시 | <img src=".github/images/android-reader.png" width="360" alt="Android 리더"> | <img src=".github/images/ios-duo-reader.png" width="360" alt="iPhone Duo 의 iOS 리더"> |
+| 더보기 메뉴 | <img src=".github/images/android-more-menu.png" width="360" alt="Android 더보기 메뉴"> | <img src=".github/images/ios-duo-more-menu.png" width="360" alt="iOS 앵커 더보기 메뉴"> |
+| 서재 | | <img src=".github/images/ios-duo-library.png" width="360" alt="iOS 서재"> |
+| 가운데를 탭하면 크롬 표시·숨김 | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android 크롬 토글"> | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS 크롬 토글"> |
+| 빠른 좌우 탭이 한 번의 페이지 넘김으로 합쳐짐 | <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android 빠른 탭"> | <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS 빠른 탭"> |
+
 ## 무엇을 하나
 
 **서재.** 기기 저장소에서 파일을 가져오거나 Google Drive 에서 고릅니다. 최근순·제목순·형식순으로
@@ -19,7 +31,11 @@
 
 **읽기.** 페이지는 가로나 세로로 넘기거나 이어서 스크롤합니다. 태블릿이나 펼친 폴더블에서는 두
 페이지를 나란히 펼치고 접히는 부분에 여백을 두어, 글자가 접힘선에 빠지지 않습니다 —
-[두 페이지 펼침](#두-페이지-펼침) 참고.
+[두 페이지 펼침](#두-페이지-펼침) 참고. 좌우 탭도 너그럽습니다: 빠르게 연타하면 누적되어 한 번의 페이지 넘김 애니메이션(200ms 창)으로 이동하고, 좌우 탭은 리더 크롬을 숨깁니다.
+
+**플랫폼별 네이티브 룩.** Android 는 Material 3 를 유지합니다. iOS 는 `expect`/`actual` 로 `hig-components`(`io.github.teddko:hig-components`, Apple HIG Liquid Glass 스타일 컴포넌트)를 씁니다: HIG 내비게이션 바, 리더의 글래스 상·하단 바, 앵커형 "더보기" 메뉴, 목차용 HIG 시트와 사이드바, 테마 선택용 세그먼트 컨트롤입니다.
+
+**iPhone Duo.** 폴더블 iPhone Duo 를 지원합니다: 폴드 브리지가 `DisplayFold` 를 채우고, 펼친 안쪽 화면은 두 페이지 펼침이 되며, 리더 바는 오른쪽 상태 컬럼의 세로 바(뒤로 가기·동작)가 됩니다.
 
 **페이지 넘김.** 열 가지이고, 그중 셋은 손가락을 따라 움직이다가 놓는 지점에서 자리를 잡습니다 —
 [페이지 넘김](#페이지-넘김) 참고.
@@ -321,7 +337,8 @@ resolve 하면 예외를 던집니다.
 
 | `expect` 선언 | Android | iOS |
 | --- | --- | --- |
-| `rememberDisplayFold()` | `WindowInfoTracker` 의 접힘 feature 를 dp 로 변환 | `null` — 폴더블 iOS 기기가 아직 없다 |
+| `rememberDisplayFold()` | `WindowInfoTracker` 의 접힘 feature 를 dp 로 변환 | iPhone Duo 힌지를 `DisplayFold` 로 보고하는 폴드 브리지. 일반 iPhone 은 `null` |
+| HIG 컴포넌트(내비게이션 바·메뉴·시트·세그먼트 컨트롤) | Material 3 래퍼 | `hig-components` (Liquid Glass 스타일) |
 | `PlatformPdfPageSurface` | `android.graphics.pdf.PdfRenderer` | `UIKitView` 안의 PDFKit |
 | `decodeLegacyKoreanText` | JVM charset 디코딩 | `kCFStringEncodingDOSKorean` |
 | `ReaderPageMeasureDispatcher` | `Dispatchers.Default` | `Dispatchers.Main` — 텍스트 측정이 메인 스레드 전용 |
@@ -380,6 +397,10 @@ Android 전용 부분은 `androidHostTest` 에 있습니다. 테스트 케이스
 페이지네이션·페이지 목표 계산·펼침 기하·페이지 넘김 효과 계산은 의도적으로 전부 순수 함수로 두어
 기기 없이도 테스트할 수 있게 했습니다.
 
+## 지속적 통합
+
+GitHub Actions 워크플로(`.github/workflows/ci.yml`)가 변경마다 Android 와 iOS 타깃을 빌드하고 테스트합니다.
+
 ## 빌드
 
 Gradle 실행에는 JDK 17 이상이 필요하고(모듈 자체는 Java 11 타깃), Android SDK 37 과 iOS 쪽을 위한
@@ -407,7 +428,7 @@ Google Drive 가져오기는 플랫폼마다 클라이언트 ID 가 필요합니
 
 | 영역 | 쓰는 것 |
 | --- | --- |
-| 언어, UI | Kotlin 2.4.0, Compose Multiplatform 1.11.1, Material 3 |
+| 언어, UI | Kotlin 2.4.20, Compose Multiplatform 1.13.0, Material 3 (Android), `hig-components` 0.2.4 (iOS) |
 | 내비게이션, DI | Navigation 3, Koin 4.2 (Koin 컴파일러 플러그인. KSP 는 Room 만 사용) |
 | 저장 | Room 3 및 번들 SQLite, Okio 기반 DataStore |
 | 비동기, 데이터 | kotlinx coroutines, serialization, datetime, immutable collections |

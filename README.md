@@ -1,7 +1,7 @@
 # TeddReader
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF?logo=kotlin&logoColor=white)
-![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.11.1-4285F4)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white)
+![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-lightgrey)
 ![minSdk](https://img.shields.io/badge/minSdk-24-3DDC84)
 
@@ -11,6 +11,18 @@ A reader for the documents you already have on your device. Open a TXT, EPUB, PD
 of images, and it remembers where you stopped. Android and iOS share the same Kotlin and the same
 Compose UI; nothing is uploaded anywhere, and there is no account to create.
 
+## Screenshots
+
+Same app, same Kotlin, two native looks: Material 3 on Android (Pixel 10 Pro Fold emulator, unfolded) and an Apple HIG Liquid Glass look on iOS (iPhone Duo simulator, unfolded). Both show the sample book on the two-page spread.
+
+| | Android (Material 3) | iOS (HIG) |
+| --- | --- | --- |
+| Reader, chrome visible | <img src=".github/images/android-reader.png" width="360" alt="Android reader"> | <img src=".github/images/ios-duo-reader.png" width="360" alt="iOS reader on iPhone Duo"> |
+| More menu | <img src=".github/images/android-more-menu.png" width="360" alt="Android more menu"> | <img src=".github/images/ios-duo-more-menu.png" width="360" alt="iOS anchored more menu"> |
+| Library | | <img src=".github/images/ios-duo-library.png" width="360" alt="iOS library"> |
+| Tap the centre to show or hide the chrome | <img src=".github/images/android-chrome-toggle.gif" width="360" alt="Android chrome toggle"> | <img src=".github/images/ios-duo-chrome-toggle.gif" width="360" alt="iOS chrome toggle"> |
+| Rapid side taps merge into one page turn | <img src=".github/images/android-rapid-tap.gif" width="360" alt="Android rapid taps"> | <img src=".github/images/ios-duo-rapid-tap.gif" width="360" alt="iOS rapid taps"> |
+
 ## What it does
 
 **Library.** Import files from local storage or pick them from Google Drive. Sort by recent, title
@@ -19,7 +31,11 @@ with whatever you were last reading.
 
 **Reading.** Pages turn horizontally or vertically, or scroll continuously. On a tablet or an
 unfolded foldable the reader lays out a two-page spread and puts the gutter on the hinge, so the
-text never falls into the fold — see [Two-page spread](#two-page-spread).
+text never falls into the fold — see [Two-page spread](#two-page-spread). Side taps are forgiving: rapid taps accumulate and move in a single page-turn animation (200 ms window), and a side tap hides the reader chrome.
+
+**Native look per platform.** Android keeps Material 3. iOS uses `hig-components` (`io.github.teddko:hig-components`, Apple HIG Liquid Glass-style components) through `expect`/`actual`: an HIG navigation bar, glass top and bottom bars in the reader, an anchored "more" menu, HIG sheets and a sidebar for the table of contents, and a segmented control for theme selection.
+
+**iPhone Duo.** The foldable iPhone Duo is supported: a fold bridge feeds `DisplayFold`, the unfolded inner display gets the two-page spread, and the reader bar becomes a vertical bar in the right status column (back and actions).
 
 **Page turns.** Ten of them, three of which follow your finger and settle where you release — see
 [Page turns](#page-turns).
@@ -331,7 +347,8 @@ genuinely differs:
 
 | `expect` declaration | Android | iOS |
 | --- | --- | --- |
-| `rememberDisplayFold()` | `WindowInfoTracker` folding features, converted to dp | `null` — no foldable iOS device exists yet |
+| `rememberDisplayFold()` | `WindowInfoTracker` folding features, converted to dp | fold bridge reporting the iPhone Duo hinge as `DisplayFold`; `null` on a regular iPhone |
+| HIG components (navigation bar, menu, sheets, segmented control) | Material 3 wrappers | `hig-components` (Liquid Glass style) |
 | `PlatformPdfPageSurface` | `android.graphics.pdf.PdfRenderer` | PDFKit inside a `UIKitView` |
 | `decodeLegacyKoreanText` | JVM charset decoding | `kCFStringEncodingDOSKorean` |
 | `ReaderPageMeasureDispatcher` | `Dispatchers.Default` | `Dispatchers.Main` — text measurement is main-thread only |
@@ -390,6 +407,10 @@ parts where a wrong number is invisible until you look at a screen:
 Pagination, page-target math, spread geometry and the page-turn effect math are pure functions on
 purpose, so they can be tested without a device.
 
+## Continuous integration
+
+A GitHub Actions workflow (`.github/workflows/ci.yml`) builds and tests the Android and the iOS targets on every change.
+
 ## Building
 
 Gradle needs a JDK 17 or newer to run (the modules themselves target Java 11), plus Android SDK 37
@@ -417,7 +438,7 @@ Google Drive import needs a client ID per platform. The iOS one goes in
 
 | Area | What is used |
 | --- | --- |
-| Language, UI | Kotlin 2.4.0, Compose Multiplatform 1.11.1, Material 3 |
+| Language, UI | Kotlin 2.4.20, Compose Multiplatform 1.13.0, Material 3 (Android), `hig-components` 0.2.4 (iOS) |
 | Navigation, DI | Navigation 3, Koin 4.2 via the Koin compiler plugin (KSP is used only by Room) |
 | Storage | Room 3 with bundled SQLite, DataStore over Okio |
 | Async, data | kotlinx coroutines, serialization, datetime, immutable collections |
