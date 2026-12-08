@@ -246,8 +246,19 @@ internal fun FoundationEffectPager(
         tween<Float>(FoundationPagerSettleMillis, easing = FastOutSlowInEasing)
     }
     var renderedPageKey by remember { mutableStateOf(pageKey) }
-    val previousPage = readerPagerAdjacentPage(renderedPageKey, pageCount, pageStep, -1)
-    val nextPage = readerPagerAdjacentPage(renderedPageKey, pageCount, pageStep, 1)
+    var burstTarget by remember { mutableStateOf<Int?>(null) }
+    val previousPage = readerPagerBurstAdjacentPage(
+        renderedPageKey,
+        readerPagerAdjacentPage(renderedPageKey, pageCount, pageStep, -1),
+        -1,
+        burstTarget,
+    )
+    val nextPage = readerPagerBurstAdjacentPage(
+        renderedPageKey,
+        readerPagerAdjacentPage(renderedPageKey, pageCount, pageStep, 1),
+        1,
+        burstTarget,
+    )
     val canGoForward = readerPagerCanAdvanceForward(nextPage != null, canRequestNextPage)
     val pageFlipLayout = foundationPageFlipLayout(pageStep = pageStep, paneCount = paneCount)
     var isManualDragInProgress by remember { mutableStateOf(false) }
@@ -289,6 +300,7 @@ internal fun FoundationEffectPager(
             pagerState.requestScrollToPage(FoundationCenterPage)
         }
         renderedPageKey = pageKey
+        burstTarget = null
     }
     LaunchedEffect(isAutoScrollEnabled) {
         if (isAutoScrollEnabled) {
@@ -309,6 +321,16 @@ internal fun FoundationEffectPager(
     }
     val latestOnPreviousPage by rememberUpdatedState(onPreviousPage)
     val latestOnNextPage by rememberUpdatedState(onNextPage)
+    /**
+     * 탭 연속 입력의 누산기와 누적분 방출 turn의 작업. 모든 탭은 [tapBurst]에 횟수로만 합산되고, 입력이
+     * 멈춘 뒤 한 번의 turn으로 방출된다.
+     */
+    val tapBurst = remember { ReaderTapBurst(coroutineScope) }
+    val tapTurnJob = remember { arrayOfNulls<Job>(1) }
+    val latestPageKey by rememberUpdatedState(pageKey)
+    val latestPageCount by rememberUpdatedState(pageCount)
+    val latestPageStep by rememberUpdatedState(pageStep)
+    val latestOnPageSelected by rememberUpdatedState(onPageSelected)
     val latestOnMovieTransitionProgressChanged by rememberUpdatedState(onMovieTransitionProgressChanged)
     LaunchedEffect(pagerState, pageKey, renderedPageKey, pageCount, pageStep, isManualDragInProgress) {
         if (pageKey != renderedPageKey) return@LaunchedEffect
@@ -317,6 +339,11 @@ internal fun FoundationEffectPager(
             .map { (page, _, _) -> page }
             .distinctUntilChanged()
             .collect { page ->
+                val target = burstTarget
+                if (target != null && page != FoundationCenterPage) {
+                    latestOnPageSelected(target)
+                    return@collect
+                }
                 when (page) {
                     FoundationPreviousPage -> {
                         if (previousPage != null) {
@@ -439,6 +466,9 @@ internal fun FoundationEffectPager(
                 dragGeneration[0]++
                 settleJob[0]?.cancel()
                 settleJob[0] = null
+                tapBurst.clear()
+                tapTurnJob[0]?.cancel()
+                burstTarget = null
                 isManualDragInProgress = true
                 manualDragDistancePx[0] = 0f
             },
@@ -471,16 +501,6 @@ internal fun FoundationEffectPager(
         )
     }
 
-    /**
-     * 탭 연속 입력의 누산기와 첫 탭 turn의 작업. 첫 탭만 곧바로 turn을 시작하고, 그 turn이 끝나기 전이나
-     * 연속 입력이 이어지는 동안의 탭은 [tapBurst]에 횟수로만 합산되어 멈춘 뒤 한 번에 이동한다.
-     */
-    val tapBurst = remember { ReaderTapBurst(coroutineScope) }
-    val tapTurnJob = remember { arrayOfNulls<Job>(1) }
-    val latestPageKey by rememberUpdatedState(pageKey)
-    val latestPageCount by rememberUpdatedState(pageCount)
-    val latestPageStep by rememberUpdatedState(pageStep)
-    val latestOnPageSelected by rememberUpdatedState(onPageSelected)
     val awaitTapTurnIdle: suspend () -> Unit = {
         tapTurnJob[0]?.join()
         withTimeoutOrNull(FoundationPagerTurnSettleTimeoutMillis) {
@@ -489,8 +509,15 @@ internal fun FoundationEffectPager(
         }
     }
     val flushTapBurst: (Int) -> Unit = { count ->
-        readerPagerTapBurstTarget(latestPageKey, latestPageCount, latestPageStep, count)
-            ?.let(latestOnPageSelected)
+        readerPagerTapBurstTarget(latestPageKey, latestPageCount, latestPageStep, count)?.let { target ->
+            if (abs(count) > 1) burstTarget = target
+            tapTurnJob[0] = coroutineScope.launch {
+                pagerState.animateScrollToPage(
+                    page = if (count < 0) FoundationPreviousPage else FoundationNextPage,
+                    animationSpec = settleAnimationSpec,
+                )
+            }
+        }
     }
 
     val tapModifier = Modifier.pointerInput(axis, pagerState, isAutoScrollEnabled, onToggleControls, onDoubleTap, previousPage, nextPage, canRequestNextPage) {
@@ -512,18 +539,8 @@ internal fun FoundationEffectPager(
                         onToggleControls()
                     } else {
                         val isPrevious = action == FoundationPagerTapAction.Previous
-                        val isTurnRunning = tapBurst.isPending || pagerState.isScrollInProgress ||
-                            pagerState.currentPage != FoundationCenterPage
-                        if (!isTurnRunning) {
-                            tapTurnJob[0] = coroutineScope.launch {
-                                pagerState.animateScrollToPage(
-                                    page = if (isPrevious) FoundationPreviousPage else FoundationNextPage,
-                                    animationSpec = settleAnimationSpec,
-                                )
-                            }
-                        }
                         tapBurst.tap(
-                            sign = if (isTurnRunning) (if (isPrevious) -1 else 1) else 0,
+                            sign = if (isPrevious) -1 else 1,
                             awaitIdle = awaitTapTurnIdle,
                             flush = flushTapBurst,
                         )
@@ -624,11 +641,16 @@ internal fun FoundationEffectPager(
             },
             documentPage = readerPagerDisplayedPage(
                 currentPage = renderedPageKey,
-                adjacentPage = readerPagerAdjacentPage(
+                adjacentPage = readerPagerBurstAdjacentPage(
                     renderedPageKey,
-                    pageCount,
-                    pageStep,
+                    readerPagerAdjacentPage(
+                        renderedPageKey,
+                        pageCount,
+                        pageStep,
+                        pagerPage - FoundationCenterPage,
+                    ),
                     pagerPage - FoundationCenterPage,
+                    burstTarget,
                 ),
                 pageOffset = pagerPage - FoundationCenterPage,
                 canRequestNextPage = canRequestNextPage,

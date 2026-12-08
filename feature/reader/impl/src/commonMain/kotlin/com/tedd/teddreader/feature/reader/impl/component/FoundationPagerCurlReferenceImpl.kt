@@ -205,6 +205,7 @@ internal fun FoundationPagerCurlReferenceImpl(
             )
         }
         var renderedPageKey by remember { mutableStateOf(pageKey) }
+        var burstTarget by remember { mutableStateOf<Int?>(null) }
         var animationJob by remember(axis, leafSize, style) { mutableStateOf<Job?>(null) }
         var activeDrag by remember(axis, leafSize, style) {
             mutableStateOf<FoundationReferenceActiveDrag?>(null)
@@ -244,9 +245,11 @@ internal fun FoundationPagerCurlReferenceImpl(
         fun animateTap(
             direction: FoundationReferenceCurlDirection,
             animationDurationMillis: Int = FoundationReferenceTapDurationMillis,
+            targetPage: Int? = null,
             onFinished: () -> Unit = {},
         ) {
             animationJob?.cancel()
+            burstTarget = targetPage
             val renderedKeyAtStart = renderedPageKey
             animationJob = scope.launch {
                 val isThreeD = style == FoundationReferenceCurlStyle.ThreeDimensional
@@ -281,9 +284,10 @@ internal fun FoundationPagerCurlReferenceImpl(
                 } finally {
                     withContext(NonCancellable) {
                         if (completed) {
-                            complete(direction)
+                            if (targetPage != null) latestOnPageSelected(targetPage) else complete(direction)
                         } else {
                             tapBurst.clear()
+                            if (targetPage != null) burstTarget = null
                             edge.snapTo(start)
                             pagerState.scrollToPage(FoundationReferenceCenterPage)
                         }
@@ -299,18 +303,20 @@ internal fun FoundationPagerCurlReferenceImpl(
         }
 
         fun animateQueuedTap(direction: FoundationReferenceCurlDirection) {
-            val isTurnRunning = tapBurst.isPending || animationJob?.isActive == true
-            if (!isTurnRunning) animateTap(direction)
             tapBurst.tap(
-                sign = when {
-                    !isTurnRunning -> 0
-                    direction == FoundationReferenceCurlDirection.Forward -> 1
-                    else -> -1
-                },
+                sign = if (direction == FoundationReferenceCurlDirection.Forward) 1 else -1,
                 awaitIdle = { animationJob?.join() },
                 flush = { count ->
-                    readerPagerTapBurstTarget(latestPageKey, latestPageCount, latestPageStep, count)
-                        ?.let(latestOnPageSelected)
+                    readerPagerTapBurstTarget(latestPageKey, latestPageCount, latestPageStep, count)?.let { target ->
+                        animateTap(
+                            direction = if (count > 0) {
+                                FoundationReferenceCurlDirection.Forward
+                            } else {
+                                FoundationReferenceCurlDirection.Backward
+                            },
+                            targetPage = target.takeIf { abs(count) > 1 },
+                        )
+                    }
                 },
             )
         }
@@ -318,6 +324,7 @@ internal fun FoundationPagerCurlReferenceImpl(
         LaunchedEffect(pageKey, pageStep, axis, leafSize, style) {
             reset()
             renderedPageKey = pageKey
+            burstTarget = null
         }
 
         LaunchedEffect(pageMoveRequest?.id) {
@@ -369,6 +376,7 @@ internal fun FoundationPagerCurlReferenceImpl(
                             canGoBackward = canGoBackward,
                             onDragStart = {
                                 tapBurst.clear()
+                                burstTarget = null
                                 animationJob?.cancel()
                             },
                             onDragEdgeChange = { activeDrag = it },
@@ -400,7 +408,12 @@ internal fun FoundationPagerCurlReferenceImpl(
             val pageOffset = pagerPage - FoundationReferenceCenterPage
             val documentPage = readerPagerDisplayedPage(
                 currentPage = pageKey,
-                adjacentPage = readerPagerAdjacentPage(pageKey, pageCount, pageStep, pageOffset),
+                adjacentPage = readerPagerBurstAdjacentPage(
+                    currentPage = pageKey,
+                    adjacentPage = readerPagerAdjacentPage(pageKey, pageCount, pageStep, pageOffset),
+                    pageOffset = pageOffset,
+                    burstTarget = burstTarget,
+                ),
                 pageOffset = pageOffset,
                 canRequestNextPage = canRequestNextPage,
             )
@@ -460,7 +473,7 @@ internal fun FoundationPagerCurlReferenceImpl(
                 ) == rightEdge,
             )
             val backPage = if (!isSpread && hasLeaf) {
-                foundationReferenceSinglePaneBackPage(
+                burstTarget?.takeIf { pageOffset == 0 && it > pageKey } ?: foundationReferenceSinglePaneBackPage(
                     pageKey = pageKey,
                     pageCount = pageCount,
                     pageStep = pageStep,

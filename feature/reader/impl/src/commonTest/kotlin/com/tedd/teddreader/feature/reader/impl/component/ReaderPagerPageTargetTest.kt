@@ -318,4 +318,17 @@ class ReaderPagerPageTargetTest {
         assertNull(readerPagerTapBurstTarget(18, 20, 2, 2))
         assertNull(readerPagerTapBurstTarget(0, 0, 2, 3))
     }
+
+    /**
+     * [readerPagerBurstAdjacentPage]가 목표 방향의 이웃 슬롯만 목표 페이지로 바꾸고, 방출 중이 아니거나
+     * 반대쪽·가운데 슬롯이면 원래 이웃 페이지를 그대로 돌려주는지 검증한다.
+     */
+    @Test
+    fun burstAdjacentPageReplacesOnlyTargetDirectionSlot() {
+        assertEquals(10, readerPagerBurstAdjacentPage(4, 6, 1, 10))
+        assertEquals(0, readerPagerBurstAdjacentPage(4, 2, -1, 0))
+        assertEquals(2, readerPagerBurstAdjacentPage(4, 2, -1, 10))
+        assertEquals(6, readerPagerBurstAdjacentPage(4, 6, 1, null))
+        assertEquals(4, readerPagerBurstAdjacentPage(4, 4, 0, 10))
+    }
 }

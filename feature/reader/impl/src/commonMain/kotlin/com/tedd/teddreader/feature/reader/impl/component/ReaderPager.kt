@@ -785,9 +785,30 @@ internal fun readerPagerTapBurstTarget(
 }
 
 /**
+ * 연속 탭 누적분을 애니메이션과 함께 방출하는 동안, turn이 드러내는 이웃 슬롯의 페이지를 목표 페이지로 바꿔 준다.
+ * 목표 방향의 이웃 슬롯만 대체하고 반대쪽 슬롯과 가운데 슬롯은 원래 값을 그대로 쓴다.
+ *
+ * @param currentPage 현재 렌더링 중인 페이지.
+ * @param adjacentPage 슬롯의 원래 이웃 페이지.
+ * @param pageOffset 슬롯의 상대 위치로, 앞쪽은 양수이고 뒤쪽은 음수이며 가운데는 0.
+ * @param burstTarget 누적분 방출의 목표 페이지, 방출 중이 아니면 null.
+ * @return 슬롯이 보여 줄 페이지 인덱스, 또는 보여 줄 페이지가 없으면 null.
+ */
+internal fun readerPagerBurstAdjacentPage(
+    currentPage: Int,
+    adjacentPage: Int?,
+    pageOffset: Int,
+    burstTarget: Int?,
+): Int? = if (burstTarget != null && pageOffset != 0 && (burstTarget > currentPage) == (pageOffset > 0)) {
+    burstTarget
+} else {
+    adjacentPage
+}
+
+/**
  * 연속 탭을 방향별 순횟수로만 합산해 두었다가, 마지막 탭 뒤 [ReaderTapBurstQuietMillis]가 지나고
- * 진행 중이던 turn까지 끝나면 누적분을 한 번에 넘겨 주는 누산기. 첫 탭의 turn만 즉시 실행하고 이후
- * 탭은 숫자로만 쌓으므로, 진행 중인 turn을 새 탭이 취소해 완료 콜백이 사라지는 일이 없다.
+ * 진행 중이던 turn까지 끝나면 누적분을 한 번에 넘겨 주는 누산기. 모든 탭은 즉시 turn을 시작하지 않고
+ * 숫자로만 쌓이므로, 진행 중인 turn을 새 탭이 취소해 완료 콜백이 사라지는 일이 없다.
  *
  * @param scope 대기 코루틴을 실행할 범위.
  */
@@ -795,13 +816,10 @@ internal class ReaderTapBurst(private val scope: CoroutineScope) {
     private var net = 0
     private var job: Job? = null
 
-    /** 합산 대기 중이거나 누적분 전달을 기다리는 중이면 true. */
-    val isPending: Boolean get() = job?.isActive == true
-
     /**
      * 탭 하나를 합산하고 대기 시간을 처음부터 다시 잰다.
      *
-     * @param sign 앞쪽 탭이면 +1, 뒤쪽 탭이면 -1, 이미 즉시 실행된 첫 탭이면 0.
+     * @param sign 앞쪽 탭이면 +1, 뒤쪽 탭이면 -1.
      * @param awaitIdle 진행 중인 turn이 끝나고 페이지가 반영될 때까지 기다리는 함수.
      * @param flush 순이동 횟수가 0이 아닐 때 한 번 호출된다.
      */
@@ -825,7 +843,7 @@ internal class ReaderTapBurst(private val scope: CoroutineScope) {
 }
 
 /** 마지막 탭 뒤 연속 탭이 끝난 것으로 보는 무입력 시간(ms). */
-private const val ReaderTapBurstQuietMillis = 300L
+private const val ReaderTapBurstQuietMillis = 200L
 
 
 internal fun readerPagerCanAdvanceForward(
