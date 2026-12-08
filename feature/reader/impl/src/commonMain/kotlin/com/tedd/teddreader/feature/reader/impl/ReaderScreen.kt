@@ -708,10 +708,8 @@ private fun ReaderContent(
             var pageMoveRequest by remember { mutableStateOf<ReaderPageMoveRequest?>(null) }
             var pageMoveRequestId by remember { mutableIntStateOf(0) }
             val requestPageMove: (ReaderPageMovement) -> Unit = { movement ->
-                if (pageMoveRequest == null) {
-                    pageMoveRequestId += 1
-                    pageMoveRequest = ReaderPageMoveRequest(pageMoveRequestId, movement)
-                }
+                pageMoveRequestId += 1
+                pageMoveRequest = ReaderPageMoveRequest(pageMoveRequestId, movement)
             }
             val movePrevious: () -> Unit = { onPreviousPage(paneCount) }
             val moveNext: () -> Unit = { onNextPage(paneCount) }

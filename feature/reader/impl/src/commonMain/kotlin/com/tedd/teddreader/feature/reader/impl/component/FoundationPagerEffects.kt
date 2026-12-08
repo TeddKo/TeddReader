@@ -281,24 +281,6 @@ internal fun FoundationEffectPager(
      */
     val settleJob = remember { arrayOfNulls<Job>(1) }
     val dragGeneration = remember { intArrayOf(0) }
-    LaunchedEffect(pageMoveRequest?.id) {
-        val request = pageMoveRequest ?: return@LaunchedEffect
-        try {
-            val targetPagerPage = when (request.movement) {
-                ReaderPageMovement.Previous -> FoundationPreviousPage.takeIf { previousPage != null }
-                ReaderPageMovement.Next -> FoundationNextPage.takeIf { canGoForward }
-            }
-            if (targetPagerPage != null) {
-                pagerState.animateScrollToPage(
-                    page = targetPagerPage,
-                    animationSpec = settleAnimationSpec,
-                )
-            }
-        } finally {
-            onPageMoveRequestConsumed(request.id)
-        }
-    }
-
     LaunchedEffect(pageKey, pageStep, axis) {
         fluidEdge.reset()
         if (pagerState.currentPage != FoundationCenterPage) {
@@ -529,6 +511,22 @@ internal fun FoundationEffectPager(
                 )
             }
         }
+    }
+
+    LaunchedEffect(pageMoveRequest?.id) {
+        val request = pageMoveRequest ?: return@LaunchedEffect
+        val canMove = when (request.movement) {
+            ReaderPageMovement.Previous -> previousPage != null
+            ReaderPageMovement.Next -> canGoForward
+        }
+        if (canMove) {
+            tapBurst.tap(
+                sign = request.movement.pageOffset,
+                awaitIdle = awaitTapTurnIdle,
+                flush = flushTapBurst,
+            )
+        }
+        onPageMoveRequestConsumed(request.id)
     }
 
     val tapModifier = Modifier.pointerInput(axis, pagerState, isAutoScrollEnabled, onToggleControls, onSideTap, onDoubleTap, previousPage, nextPage, canRequestNextPage) {

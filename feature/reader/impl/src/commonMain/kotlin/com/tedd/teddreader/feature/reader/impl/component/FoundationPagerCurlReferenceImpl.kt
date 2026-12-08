@@ -345,11 +345,8 @@ internal fun FoundationPagerCurlReferenceImpl(
                 ReaderPageMovement.Previous -> FoundationReferenceCurlDirection.Backward.takeIf { canGoBackward }
                 ReaderPageMovement.Next -> FoundationReferenceCurlDirection.Forward.takeIf { canGoForward }
             }
-            if (direction == null) {
-                onPageMoveRequestConsumed(request.id)
-            } else {
-                animateTap(direction) { onPageMoveRequestConsumed(request.id) }
-            }
+            if (direction != null) animateQueuedTap(direction)
+            onPageMoveRequestConsumed(request.id)
         }
         LaunchedEffect(isAutoScrollEnabled, autoScrollMode, autoScrollSpeed, pageKey, nextPage) {
             if (!isAutoScrollEnabled || autoScrollMode == AutoScrollMode.PAGE) return@LaunchedEffect
