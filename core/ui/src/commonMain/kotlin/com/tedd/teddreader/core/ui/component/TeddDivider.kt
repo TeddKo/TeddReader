@@ -32,18 +32,11 @@ import com.tedd.teddreader.core.designsystem.teddReaderStroke
  * @param color 선의 색상. 팔레트의 separator 역할을 기본값으로 사용한다.
  */
 @Composable
-fun TeddDivider(
+expect fun TeddDivider(
     modifier: Modifier = Modifier,
     thickness: Dp = teddReaderStroke().hairline,
     color: Color = teddReaderColors().outlineVariant,
-) {
-    Spacer(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(thickness)
-            .background(color),
-    )
-}
+)
 
 /** 두 라벨 사이에 [TeddDivider]를 렌더링하는 Compose 프리뷰. */
 @Preview
