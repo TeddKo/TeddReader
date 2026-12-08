@@ -4,28 +4,20 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.tedd.teddreader.core.designsystem.teddReaderColors
-import com.tedd.teddreader.core.designsystem.teddReaderShapes
 import com.tedd.teddreader.core.designsystem.teddReaderSpacing
 import com.tedd.teddreader.core.designsystem.teddReaderStroke
 import com.tedd.teddreader.core.designsystem.teddReaderTypography
 import com.tedd.teddreader.core.ui.teddMinimumInteractiveSize
-import com.tedd.teddreader.core.ui.extension.teddClickable
 import com.tedd.teddreader.core.ui.extension.teddSelectable
 
 /**
@@ -48,24 +40,8 @@ enum class TeddButtonEmphasis {
 }
 
 /**
- * 앱의 단일 버튼 서피스: Material의 `Button`/`OutlinedButton`/`TextButton` 대신 [teddClickable] 위에
- * 직접 만든 [TeddText] 라벨이다. 이 세 Material 컴포넌트는 모두 리플 색상을 버튼 자체의 콘텐츠 색상에서
- * 가져오는데, 이는 이 앱의 리플 정책이 정확히 금지하는 것이다 — 어느 서피스가 눌리든 앱 전체에서
- * 일관된 촉각적 색상을 유지해야 한다([teddClickable] 참고). 각 [emphasis]가 자체 배경, 테두리, 콘텐츠
- * 색상을 선택하면서도 이 단일 리플 색상을 유지하는 유일한 방법이 버튼을 직접 만드는 것이다. 터치
- * 타깃, 모서리 모양, 라벨 스타일을 여기서 한 번 고정해 두어 어떤 [emphasis] 분기도 실수로 다른
- * 분기와 어긋날 수 없게 한다.
- *
- * 라벨은 오직 중앙 정렬을 위해서만 존재하는 `Row`나 `Box` 안에 놓이는 대신 버튼의 루트가 된다.
- * 자식이 하나뿐이고 오버레이가 없으므로, 그런 래퍼가 공짜로 제공했을 정렬은 라벨 자체의 modifier와
- * 파라미터가 이미 표현하는 것과 정확히 같다 — `TextAlign.Center`가 수평으로 중앙 정렬하고,
- * `Modifier.wrapContentHeight(Alignment.CenterVertically)`가 수직으로 중앙 정렬하므로, 두 번째 레이아웃
- * 노드는 아무 것도 얻지 못한다. 이 수직 중앙 정렬은 `padding` 뒤에 적용되는 가장 안쪽 modifier여야
- * 하는데, `defaultMinSize`는 자신이 감싼 것에 전달되는 *제약*만 끌어올릴 뿐 그 최소값보다 작게 끝나는
- * 자식을 스스로 중앙 정렬하지는 않기 때문이다. 이를 빠뜨리면 짧은 라벨이 48dp 터치 타깃의 중앙이
- * 아니라 위쪽에 놓이게 된다. `background`, 테두리, [teddClickable]은 모두 체인에서 `padding`보다
- * 바깥쪽에 있으므로, 채우기·윤곽선·리플이 라벨 자체의 자연스러운 크기로 줄어들지 않고 강제된 전체
- * 높이를 모두 덮는다.
+ * 앱의 단일 버튼 서피스의 플랫폼 분기점. Android 는 리플 정책을 지키기 위해 [teddClickable] 위에 직접
+ * 만든 [TeddText] 라벨이고, iOS 는 [emphasis]를 스타일로 옮긴 HIG 버튼이다.
  *
  * @param text [teddReaderTypography]의 `labelLarge` 스타일로 렌더링되는 버튼 라벨.
  * @param onClick 버튼이 탭될 때 호출된다. [enabled]가 false인 동안에는 호출되지 않는다.
@@ -75,72 +51,14 @@ enum class TeddButtonEmphasis {
  * @param contentPadding 버튼 가장자리와 라벨 사이의 패딩. null이면 테마의 large/small 조합을 사용한다.
  */
 @Composable
-fun TeddButton(
+expect fun TeddButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     emphasis: TeddButtonEmphasis = TeddButtonEmphasis.Primary,
     contentPadding: PaddingValues? = null,
-) {
-    val spacing = teddReaderSpacing()
-    val resolvedContentPadding = contentPadding ?: PaddingValues(
-        horizontal = spacing.large,
-        vertical = spacing.small,
-    )
-    val typography = teddReaderTypography()
-    val colors = teddReaderColors()
-    val shape = teddReaderShapes().medium
-    val strokeWidth = teddReaderStroke().hairline
-
-    val backgroundColor: Color
-    val contentColor: Color
-    val borderColor: Color?
-
-    when (emphasis) {
-        TeddButtonEmphasis.Primary -> {
-            backgroundColor = if (enabled) colors.primary else colors.onSurface.copy(alpha = 0.1f)
-            contentColor = if (enabled) colors.onPrimary else colors.onSurfaceVariant.copy(alpha = 0.38f)
-            borderColor = null
-        }
-
-        TeddButtonEmphasis.Secondary -> {
-            backgroundColor = Color.Transparent
-            contentColor = if (enabled) {
-                colors.onSurfaceVariant
-            } else {
-                colors.onSurfaceVariant.copy(alpha = 0.38f)
-            }
-            borderColor = colors.outlineVariant
-        }
-
-        TeddButtonEmphasis.Text -> {
-            backgroundColor = Color.Transparent
-            contentColor = if (enabled) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.38f)
-            borderColor = null
-        }
-
-        TeddButtonEmphasis.Destructive -> {
-            backgroundColor = Color.Transparent
-            contentColor = if (enabled) colors.error else colors.error.copy(alpha = 0.6f)
-            borderColor = null
-        }
-    }
-
-    TeddText(
-        text = text,
-        modifier = modifier
-            .defaultMinSize(minHeight = spacing.touchTarget)
-            .background(color = backgroundColor, shape = shape)
-            .run { if (borderColor != null) border(BorderStroke(strokeWidth, borderColor), shape) else this }
-            .teddClickable(onClick = onClick, shape = shape, enabled = enabled, role = Role.Button)
-            .padding(resolvedContentPadding)
-            .wrapContentHeight(Alignment.CenterVertically),
-        style = typography.labelLarge,
-        color = contentColor,
-        textAlign = TextAlign.Center,
-    )
-}
+)
 
 /**
  * 필터와 인라인 라벨에 쓰이는 알약 모양 태그. [onClick]이 주어지면 Material의
