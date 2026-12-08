@@ -9,6 +9,7 @@ plugins {
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 val androidCompileSdk = libs.findVersion("android-compileSdk").get().requiredVersion.toInt()
+val androidCompileSdkMinor = libs.findVersion("android-compileSdkMinor").get().requiredVersion.toInt()
 val androidMinSdk = libs.findVersion("android-minSdk").get().requiredVersion.toInt()
 val moduleNamespace = "com.tedd.teddreader" + project.path
     .split(":")
@@ -25,7 +26,9 @@ kotlin {
 
     android {
         namespace = moduleNamespace
-        compileSdk = androidCompileSdk
+        compileSdk {
+            version = release(androidCompileSdk) { minorApiLevel = androidCompileSdkMinor }
+        }
         minSdk = androidMinSdk
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)

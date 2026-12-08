@@ -69,7 +69,11 @@ class TeddAndroidAppConventionPlugin : Plugin<Project> {
 
         extensions.configure<ApplicationExtension> {
             namespace = "com.tedd.teddreader"
-            compileSdk = findVersion("android-compileSdk").toInt()
+            compileSdk {
+                version = release(findVersion("android-compileSdk").toInt()) {
+                    minorApiLevel = findVersion("android-compileSdkMinor").toInt()
+                }
+            }
 
             defaultConfig {
                 applicationId = "com.tedd.teddreader"

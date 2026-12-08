@@ -14,12 +14,17 @@ kotlin {
             baseName = "TeddReaderApp"
             binaryOption("bundleId", "com.tedd.teddreader.app.reader")
             isStatic = true
+            export(libs.findLibrary("hig-components").get())
         }
     }
     sourceSets {
         androidMain.dependencies {
             implementation(libs.findLibrary("androidx-activity-compose").get())
             implementation(libs.findLibrary("google-play-services-auth").get())
+        }
+        iosMain.dependencies {
+            // Swift 호스트가 폴드 브리지를 등록하도록 프레임워크로 노출하는 iOS 전용 HIG 컴포넌트이며 Android 런타임 클래스패스에는 포함하지 않는다.
+            api(libs.findLibrary("hig-components").get())
         }
         commonMain.dependencies {
             implementation(project(":core:common"))

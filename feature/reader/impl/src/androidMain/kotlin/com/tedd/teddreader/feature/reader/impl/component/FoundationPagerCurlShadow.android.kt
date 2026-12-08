@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.toArgb
 
 
@@ -131,7 +132,7 @@ internal actual fun DrawScope.drawFoundationPagerCurlShadow(
     shadowOffset: Offset,
     color: Color,
 ) {
-    val frameworkPaint = FoundationPagerCurlShadowBuffer.paint.asFrameworkPaint().apply {
+    val frameworkPaint = FoundationPagerCurlShadowBuffer.paint.nativePaint.apply {
         this.color = color.copy(alpha = 0f).toArgb()
         setShadowLayer(radius, shadowOffset.x, shadowOffset.y, color.toArgb())
     }

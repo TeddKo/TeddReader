@@ -1,13 +1,14 @@
 [versions]
 agp = "9.2.1"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "24"
 android-targetSdk = "37"
 app-versionCode = "1"
 app-versionName = "1.0"
 androidx-activity = "1.13.0"
 androidx-baselineprofile = "1.5.0-rc01"
-androidx-lifecycle = "2.11.0-rc01"
+androidx-lifecycle = "2.11.0"
 androidx-test-junit = "1.3.0"
 androidx-uiautomator = "2.3.0"
 androidx-datastore = "1.2.1"
@@ -15,20 +16,21 @@ androidx-room3 = "3.0.0"
 androidx-sqlite = "2.7.0"
 androidx-window = "1.5.1"
 coil = "3.5.0"
-composeMultiplatform = "1.11.1"
+composeMultiplatform = "1.13.0"
 google-play-services-auth = "21.6.0"
+hig-components = "0.2.1"
 junit = "4.13.2"
 kermit = "2.0.6"
-jetbrains-navigation3 = "1.2.0-alpha02"
+jetbrains-navigation3 = "1.2.0"
 koin = "4.2.2"
-koin-plugin = "1.1.0"
-kotlin = "2.4.0"
+koin-plugin = "1.2.3"
+kotlin = "2.4.20"
 kotlinx-collections-immutable = "0.5.1"
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.11.0"
-ksp = "2.3.9"
-material3 = "1.11.0-alpha07"
+ksp = "2.3.15"
+material3 = "1.13.0"
 okio = "3.17.0"
 
 [libraries]
@@ -68,6 +70,7 @@ compose-material3 = { module = "org.jetbrains.compose.material3:material3", vers
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
 compose-uiTest = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
+hig-components = { module = "io.github.teddko:hig-components", version.ref = "hig-components" }
 google-play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "google-play-services-auth" }
 compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
